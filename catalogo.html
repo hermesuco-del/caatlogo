@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arsenal &amp; Parque Global — Policía y Ejército</title>
+  <meta name="theme-color" content="#3b82f6" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0e1216;
+      --surface: #161c22;
+      --surface-2: #1e262f;
+      --surface-hover: #25303b;
+      --text: #eef2f6;
+      --muted: #9aa7b5;
+      --border: #2b3642;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --police: #2563eb;
+      --police-soft: rgba(37, 99, 235, 0.16);
+      --army: #15803d;
+      --army-soft: rgba(21, 128, 61, 0.18);
+      --warn: #d97706;
+      --radius: 12px;
+    }
+
+    body.theme-light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.1);
+      --police: #1d4ed8;
+      --police-soft: rgba(29, 78, 216, 0.1);
+      --army: #15803d;
+      --army-soft: rgba(21, 128, 61, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 9px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.active-pill {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    input, select, textarea {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+    }
+
+    .breadcrumb-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .crumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .crumb-btn {
+      padding: 4px 9px;
+      font-size: 0.84rem;
+      border-radius: 7px;
+    }
+
+    .crumb-sep {
+      color: var(--muted);
+    }
+
+    .search-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1 1 280px;
+      max-width: 440px;
+    }
+
+    .search-box input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .select-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .select-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .select-card.branch-police:hover {
+      border-color: var(--police);
+    }
+
+    .select-card.branch-army:hover {
+      border-color: var(--army);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-flag {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .card-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .badge.police {
+      background: var(--police-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+
+    body.theme-light .badge.police {
+      color: var(--police);
+    }
+
+    .badge.army {
+      background: var(--army-soft);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    body.theme-light .badge.army {
+      color: var(--army);
+    }
+
+    .badge.ammo {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: var(--text);
+    }
+
+    .toolbar-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-name {
+      margin: 0;
+      font-size: 1.06rem;
+    }
+
+    .item-origin {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .specs-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.84rem;
+    }
+
+    .spec-box {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .spec-box.full {
+      grid-column: 1 / -1;
+    }
+
+    .spec-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .spec-val {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .item-notes {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .compare-bar {
+      position: sticky;
+      bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+    }
+
+    .compare-bar.visible {
+      display: flex;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .compare-table th {
+      background: var(--surface-2);
+      color: var(--muted);
+      width: 28%;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+    }
+
+    .form-field label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .empty-msg {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>🛡️ Arsenal &amp; Parque Global</h1>
+        <p>Catálogo de Policía y Ejército por país · Armamento y munición · Vehículos y blindaje</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="openAddModalBtn" class="primary">+ Añadir equipo</button>
+        <button type="button" id="toggleThemeBtn">☀️ Tema claro</button>
+      </div>
+    </header>
+
+    <nav class="breadcrumb-bar" aria-label="Ruta de navegación">
+      <div class="crumbs" id="breadcrumbs"></div>
+      <div class="search-box">
+        <input type="text" id="globalSearchInput" placeholder="Buscar arma, calibre (9x19, 5.56...) o vehículo..." />
+        <button type="button" id="clearSearchBtn" style="display:none;">✕</button>
+      </div>
+    </nav>
+
+    <div id="viewContainer"></div>
+
+    <div class="compare-bar" id="compareBar">
+      <div id="compareSummaryText" style="font-weight:600;font-size:0.9rem;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="openCompareModalBtn" class="primary">Comparar fichas</button>
+        <button type="button" id="clearCompareBtn">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARADOR -->
+  <div class="modal-backdrop" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="compareModalTitle">Comparador técnico</h2>
+        <button type="button" id="closeCompareModalBtn">✕ Cerrar</button>
+      </div>
+      <div id="compareTableContainer"></div>
+    </div>
+  </div>
+
+  <!-- MODAL AÑADIR EQUIPO PERSONALIZADO -->
+  <div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="addModalTitle">Añadir arma o vehículo al catálogo</h2>
+        <button type="button" id="closeAddModalBtn">✕ Cerrar</button>
+      </div>
+      <form id="addItemForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="addCountry">País</label>
+            <select id="addCountry" required></select>
+          </div>
+          <div class="form-field">
+            <label for="addBranch">Cuerpo</label>
+            <select id="addBranch" required>
+              <option value="police">Policía / Seguridad</option>
+              <option value="army">Ejército / FF. AA.</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="addCategory">Categoría</label>
+            <select id="addCategory" required>
+              <option value="weapons">Armamento</option>
+              <option value="vehicles">Vehículos</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="addKind">Tipo / subcategoría</label>
+            <input type="text" id="addKind" placeholder="Ej: Fusil de asalto / Blindado 8x8" required />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="addName">Nombre del modelo</label>
+            <input type="text" id="addName" placeholder="Ej: HK G36E / URO VAMTAC" required />
+          </div>
+          <div class="form-field">
+            <label for="addUnits">Unidades que lo usan</label>
+            <input type="text" id="addUnits" placeholder="Ej: Guardia Civil, GAR, Ejército de Tierra" />
+          </div>
+        </div>
+
+        <!-- Campos Armamento -->
+        <div id="weaponFields" class="form-grid">
+          <div class="form-field">
+            <label for="addAmmo">Munición / Calibre</label>
+            <input type="text" id="addAmmo" placeholder="Ej: 5,56×45 mm OTAN" />
+          </div>
+          <div class="form-field">
+            <label for="addMag">Cargador</label>
+            <input type="text" id="addMag" placeholder="Ej: 30 cartuchos" />
+          </div>
+          <div class="form-field">
+            <label for="addRpm">Cadencia</label>
+            <input type="text" id="addRpm" placeholder="Ej: ~750 dpm" />
+          </div>
+          <div class="form-field">
+            <label for="addRange">Alcance efectivo</label>
+            <input type="text" id="addRange" placeholder="Ej: 400–500 m" />
+          </div>
+          <div class="form-field">
+            <label for="addWeight">Peso / Acción</label>
+            <input type="text" id="addWeight" placeholder="Ej: 3,6 kg · Selectivo/Auto" />
+          </div>
+        </div>
+
+        <!-- Campos Vehículos -->
+        <div id="vehicleFields" class="form-grid" style="display:none;">
+          <div class="form-field">
+            <label for="addArmor">Tipo / Nivel de blindaje</label>
+            <input type="text" id="addArmor" placeholder="Ej: STANAG 4569 Nivel 2 / Blindaje balístico" />
+          </div>
+          <div class="form-field">
+            <label for="addCrew">Ocupantes máximos</label>
+            <input type="text" id="addCrew" placeholder="Ej: 2 tripulantes + 6 agentes/soldados" />
+          </div>
+          <div class="form-field">
+            <label for="addSpeed">Motor / Velocidad máx.</label>
+            <input type="text" id="addSpeed" placeholder="Ej: 135 km/h · Diésel" />
+          </div>
+          <div class="form-field">
+            <label for="addArmament">Armamento montado</label>
+            <input type="text" id="addArmament" placeholder="Ej: Torreta 12,70 mm o sin arma" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="addNotes">Notas adicionales</label>
+          <textarea id="addNotes" rows="2" placeholder="Detalles de uso operativo, variantes o alcance..."></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="cancelAddBtn">Cancelar</button>
+          <button type="submit" class="primary">Guardar en catálogo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CUSTOM_ITEMS_KEY = "arsenal_global_custom_items_v1";
+
+    const CATALOG_DATA = [
+      {
+        id: "esp",
+        name: "España",
+        flag: "🇪🇸",
+        region: "Europa",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Guardia Civil", "GAR / UEI", "Policía Nacional", "GEO / GOES", "Mossos / Ertzaintza"],
+            weapons: [
+              {
+                name: "HK USP Compact",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "13 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,77 kg",
+                units: "Guardia Civil, Policía Nacional, Policías Autonómicas",
+                notes: "Pistola estándar de servicio y porte diario."
+              },
+              {
+                name: "Glock 17 / Glock 19",
+                kind: "Pistola de intervención",
+                ammo: "9×19 mm Parabellum",
+                mag: "17 / 15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,71 kg",
+                units: "GEO, UEI, GAR, unidades especiales",
+                notes: "Muy empleada en unidades tácticas y de protección."
+              },
+              {
+                name: "Heckler & Koch MP5 (A5 / SD / K)",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 30 cartuchos",
+                rpm: "~800 dpm",
+                range: "100–200 m",
+                weight: "2,1–2,9 kg",
+                units: "GAR, UEI, GEO, Seguridad Ciudadana / Intervención",
+                notes: "Clásico subfusil de CQB e intervención en espacios cerrados."
+              },
+              {
+                name: "Heckler & Koch UMP9 / UMP45",
+                kind: "Subfusil",
+                ammo: "9×19 mm / .45 ACP",
+                mag: "25 / 30 cartuchos",
+                rpm: "~600–700 dpm",
+                range: "100–200 m",
+                weight: "2,1–2,3 kg",
+                units: "Unidades policiales y de seguridad",
+                notes: "Cuerpo polímero ligero con fuego selectivo y ráfaga."
+              },
+              {
+                name: "Heckler & Koch G36K / G36C",
+                kind: "Fusil de asalto / Carabina",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750 dpm",
+                range: "300–500 m",
+                weight: "3,3–3,6 kg",
+                units: "GAR, UEI, GEO, GRS",
+                notes: "Versión compacta/corta de gran versatilidad táctica."
+              },
+              {
+                name: "FN SCAR-L / HK416",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–850 dpm",
+                range: "400–500 m",
+                weight: "3,3–3,6 kg",
+                units: "GEO, UEI, grupos de operaciones especiales",
+                notes: "Plataformas modulares de alta precisión y fiabilidad."
+              },
+              {
+                name: "Benelli M3 / Fabarm SDASS",
+                kind: "Escopeta táctica",
+                ammo: "Calibre 12/70 (posta, bala o antidisturbios)",
+                mag: "5–7 cartuchos",
+                rpm: "Corredera / Semiautomática",
+                range: "35–50 m",
+                weight: "3,1–3,5 kg",
+                units: "UIP, GRS, unidades de intervención",
+                notes: "Usada para apertura de puertas, control o munición no letal."
+              },
+              {
+                name: "Accuracy International AW / Blaser R93 Tactical",
+                kind: "Rifle de precisión",
+                ammo: "7,62×51 mm OTAN / .308 Win",
+                mag: "5–10 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "800–1.000 m",
+                weight: "5,5–6,8 kg",
+                units: "GEO, UEI, tiradores de precisión policiales",
+                notes: "Alta precisión para francotiradores policiales y antiterrorismo."
+              },
+              {
+                name: "Lanzapelotas / Lanzadores antidisturbios 40 mm",
+                kind: "Lanzador / Material de control",
+                ammo: "40×46 mm / proyectiles de espuma o pelotas",
+                mag: "Monotiro / tambor",
+                rpm: "Manual",
+                range: "50–120 m",
+                weight: "2,2–3,4 kg",
+                units: "UIP, GRS, unidades antidisturbios",
+                notes: "Control de masas y dispersión sin munición letal."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Vehículo Radiopatrulla (Seat León / Toyota Corolla / Dacia Duster Z)",
+                kind: "Patrulla policial",
+                armor: "Sin blindaje / protección básica de serie",
+                crew: "2 a 5 ocupantes",
+                speed: "180–230 km/h",
+                armament: "Dotación individual de agentes",
+                units: "Policía Nacional, Guardia Civil, Policías Locales",
+                notes: "Patrulla diaria de seguridad ciudadana y tráfico."
+              },
+              {
+                name: "Furgón de Intervención (Mercedes Sprinter / VW Crafter UIP-GRS)",
+                kind: "Furgón policial",
+                armor: "Refuerzo de lunas / protección anti-impacto o balística según lote",
+                crew: "6 a 9 agentes con equipo",
+                speed: "150–170 km/h",
+                armament: "Equipo antidisturbios y armas largas de unidad",
+                units: "UIP (Policía Nacional), GRS (Guardia Civil)",
+                notes: "Transporte de unidades de antidisturbios y orden público."
+              },
+              {
+                name: "URO VAMTAC ST5 / Vehículo Táctico Policial",
+                kind: "Todoterreno táctico blindado",
+                armor: "STANAG 4569 (protección balística y antiminas)",
+                crew: "2 tripulantes + 4–6 agentes",
+                speed: "135 km/h",
+                armament: "Soporte táctico / arma ligera según misión",
+                units: "GAR, GRS, unidades especiales",
+                notes: "Alta movilidad todoterreno en zonas rurales o de difícil acceso."
+              },
+              {
+                name: "Airbus H135 / H145 Policial",
+                kind: "Helicóptero policial",
+                armor: "Célula aeronáutica ligera (sin blindaje pesado)",
+                crew: "2 pilotos + 2–4 agentes/observadores",
+                speed: "240–260 km/h",
+                armament: "Sin armamento ofensivo (cámara térmica / foco / grúa)",
+                units: "Servicio Aéreo Guardia Civil, Medios Aéreos Policía Nacional",
+                notes: "Vigilancia, rescate, búsqueda y apoyo aéreo."
+              },
+              {
+                name: "Patrullera del Servicio Marítimo (Rodman / embarcaciones de interdicción)",
+                kind: "Embarcación policial",
+                armor: "Casco naval reforzado / fibra o aluminio",
+                crew: "4 a 10 tripulantes",
+                speed: "30–50 nudos",
+                armament: "Armamento ligero de dotación",
+                units: "Servicio Marítimo de la Guardia Civil",
+                notes: "Vigilancia costera, control fiscal y lucha contra el narcotráfico."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Ejército de Tierra", "Armada", "Ejército del Aire y del Espacio", "MOE / FGNE"],
+            weapons: [
+              {
+                name: "Heckler & Koch USP / Glock 17",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15–17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,77 kg",
+                units: "Ejército de Tierra, Armada, Aire, MOE",
+                notes: "Arma corta de dotación para oficiales, suboficiales y tripulaciones."
+              },
+              {
+                name: "Heckler & Koch G36E / G36KE",
+                kind: "Fusil de asalto estándar",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750 dpm",
+                range: "400–600 m",
+                weight: "3,3–3,6 kg",
+                units: "Ejército de Tierra, Infantería de Marina, Aire",
+                notes: "Fusil de asalto principal de las Fuerzas Armadas españolas."
+              },
+              {
+                name: "FN SCAR-L / FN SCAR-H",
+                kind: "Fusil de asalto / Combate",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "30 / 20 cartuchos",
+                rpm: "~600–650 dpm",
+                range: "400–600 m",
+                weight: "3,3–3,8 kg",
+                units: "Mando de Operaciones Especiales (MOE), FGNE",
+                notes: "Usado por unidades de operaciones especiales."
+              },
+              {
+                name: "FN Minimi (MG4 / Minimi 5.56 y 7.62)",
+                kind: "Ametralladora ligera",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 / cargador",
+                rpm: "~700–1.000 dpm",
+                range: "600–800 m",
+                weight: "6,8–8,5 kg",
+                units: "Secciones de infantería del Ejército de Tierra",
+                notes: "Fuego de apoyo continuo a nivel de pelotón y sección."
+              },
+              {
+                name: "Rheinmetall MG3 / MG42 derivada",
+                kind: "Ametralladora media",
+                ammo: "7,62×51 mm OTAN",
+                mag: "Cinta de eslabón",
+                rpm: "~1.100–1.200 dpm",
+                range: "800–1.200 m",
+                weight: "11,5 kg (sin trípode)",
+                units: "Ejército de Tierra, vehículos blindados",
+                notes: "Alta cadencia para apoyo y montaje en vehículos."
+              },
+              {
+                name: "Browning M2HB QCB",
+                kind: "Ametralladora pesada",
+                ammo: "12,7×99 mm (.50 BMG)",
+                mag: "Cinta metálica",
+                rpm: "~485–635 dpm",
+                range: "1.500–1.800 m",
+                weight: "38 kg (solo arma)",
+                units: "Ejército de Tierra, Infantería de Marina",
+                notes: "Fuego pesado contra vehículos ligeros, fortificaciones y blancos a distancia."
+              },
+              {
+                name: "Accuracy International AXMC / Barret M95",
+                kind: "Rifle de precisión / Antimaterial",
+                ammo: ".338 Lapua Magnum / 12,7×99 mm",
+                mag: "5–10 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "1.200–1.800 m",
+                weight: "6,8–10,7 kg",
+                units: "Equipos de tiradores de precisión / COE",
+                notes: "Combate a larga distancia y neutralización de material."
+              },
+              {
+                name: "Instalaza C90 / Alcotán-100",
+                kind: "Lanzacohetes / Anticarro",
+                ammo: "Cohete 90 mm / 100 mm",
+                mag: "Descartable / reutilizable",
+                rpm: "Tiro único",
+                range: "300–600 m",
+                weight: "4,8–9,5 kg",
+                units: "Infantería del Ejército de Tierra",
+                notes: "Capacidad antiblindaje y antibúnker de infantería."
+              }
+            ],
+            vehicles: [
+              {
+                name: "URO VAMTAC ST5",
+                kind: "Vehículo táctico 4x4",
+                armor: "STANAG 4569 (balística y antiminas modular)",
+                crew: "2 tripulantes + 4–6 soldados",
+                speed: "135 km/h",
+                armament: "12,70 mm, 7,62 mm, lanzagranadas 40 mm o misil",
+                units: "Ejército de Tierra, Infantería de Marina, Aire",
+                notes: "Vehículo táctico multipropósito de referencia en España."
+              },
+              {
+                name: "VCR 8×8 Dragón",
+                kind: "Vehículo de Combate sobre Ruedas (VCI)",
+                armor: "STANAG 4569 modular avanzado + sistemas activos/pasivos",
+                crew: "3 tripulantes + hasta 8 fusileros",
+                speed: "100+ km/h",
+                armament: "Torre tripulada/no tripulada de 30 mm + 7,62 mm",
+                units: "Ejército de Tierra",
+                notes: "Nueva generación de transporte y combate de infantería."
+              },
+              {
+                name: "VCI/VBM Pizarro",
+                kind: "Vehículo de Combate de Infantería (orugas)",
+                armor: "Blindaje compuesto/modular con protección balística y antiminas",
+                crew: "3 tripulantes + 8 soldados",
+                speed: "70 km/h",
+                armament: "Cañón automático 30 mm Mauser Mk30-2 + 7,62 mm",
+                units: "Ejército de Tierra",
+                notes: "Acompañamiento directo de carros de combate en terreno difícil."
+              },
+              {
+                name: "Leopardo 2E",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto multicapa avanzado + cuña frontal",
+                crew: "4 tripulantes (comandante, artillero, cargador, conductor)",
+                speed: "68 km/h",
+                armament: "Cañón ánima lisa 120 mm L/55 + 2× MG3 (7,62 mm)",
+                units: "Ejército de Tierra",
+                notes: "Principal carro de combate blindado español."
+              },
+              {
+                name: "NH90 (TTH / GSPA)",
+                kind: "Helicóptero de transporte táctico",
+                armor: "Protección balística en puestos de pilotaje y sistemas críticos",
+                crew: "2 pilotos + hasta 16–20 soldados equipados",
+                speed: "290–300 km/h",
+                armament: "Ametralladoras laterales (7,62 / 12,7 mm según configuración)",
+                units: "FAMET (Ejército de Tierra), Armada, Ejército del Aire",
+                notes: "Asalto aéreo, transporte táctico, evacuación y operaciones navales."
+              },
+              {
+                name: "Eurofighter Typhoon (C.16)",
+                kind: "Avión de caza polivalente",
+                armor: "Célula aeronáutica de combate (sin blindaje de tanque)",
+                crew: "1 piloto (biplaza de instrucción)",
+                speed: "Mach 2 (~2.495 km/h)",
+                armament: "Cañón interno Mauser BK-27 (27 mm) + misiles aire-aire / aire-tierra",
+                units: "Ejército del Aire y del Espacio",
+                notes: "Defensa aérea, superioridad aérea y misiones polivalentes."
+              },
+              {
+                name: "Fragata Clase F-100 (Álvaro de Bazán)",
+                kind: "Buque de guerra / Fragata AAW",
+                armor: "Estructura naval militar con compartimentación y sistemas de defensa",
+                crew: "~200–250 tripulantes",
+                speed: "28–29 nudos",
+                armament: "Cañón naval 127 mm + VLS (misiles antiaéreos/ataque) + torpedos",
+                units: "Armada Española",
+                notes: "Defensa antiaérea y escolta de flota con sistema AEGIS."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "usa",
+        name: "Estados Unidos",
+        flag: "🇺🇸",
+        region: "Norteamérica",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Local / Metro PD", "SWAT / Tactical", "FBI / Federal"],
+            weapons: [
+              {
+                name: "Glock 17 / Glock 19 / Sig Sauer P320",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15–17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,83 kg",
+                units: "Departamentos de policía municipales y estatales",
+                notes: "Pistola estándar de patrulla y servicio."
+              },
+              {
+                name: "HK MP5 / CZ Scorpion EVO 3",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "20–30 cartuchos",
+                rpm: "~800–1.150 dpm",
+                range: "100–200 m",
+                weight: "2,3–2,8 kg",
+                units: "SWAT y unidades tácticas policiales",
+                notes: "Entrada en inmuebles y operaciones de rescate."
+              },
+              {
+                name: "Carabina M4 / AR-15 policial (Daniel Defense / Colt / HK416)",
+                kind: "Carabina / Fusil táctico",
+                ammo: "5,56×45 mm OTAN (.223 Rem)",
+                mag: "30 cartuchos",
+                rpm: "~700–950 dpm",
+                range: "300–500 m",
+                weight: "2,7–3,4 kg",
+                units: "SWAT y patrullas equipadas con fusil",
+                notes: "Mayor alcance y capacidad de penetración frente a chalecos/barreras."
+              },
+              {
+                name: "Remington 870 / Benelli M4",
+                kind: "Escopeta táctica",
+                ammo: "Calibre 12",
+                mag: "5–7 cartuchos",
+                rpm: "Corredera / Semiautomática",
+                range: "35–45 m",
+                weight: "3,2–3,8 kg",
+                units: "Patrulla y SWAT",
+                notes: "Apertura de accesos y respuesta a corta distancia."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Ford Police Interceptor Utility (Explorer)",
+                kind: "Patrulla / SUV policial",
+                armor: "Puertas delanteras con protección balística nivel IIIA (según paquete)",
+                crew: "2 a 5 ocupantes",
+                speed: "210–240 km/h",
+                armament: "Dotación policial de servicio",
+                units: "Policías locales, Sheriff, patrullas estatales",
+                notes: "SUV patrullero más extendido en EE. UU."
+              },
+              {
+                name: "Lenco BearCat",
+                kind: "Vehículo blindado SWAT",
+                armor: "Blindaje balístico de acero de alta dureza y vidrio multicapa",
+                crew: "2 tripulantes + 8–10 operadores SWAT",
+                speed: "110–120 km/h",
+                armament: "Escotillas tácticas / sin cañón pesado",
+                units: "Equipos SWAT y unidades tácticas",
+                notes: "Transporte protegido en incidentes de alto riesgo."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["U.S. Army", "U.S. Marine Corps", "U.S. Navy / Air Force", "SOCOM"],
+            weapons: [
+              {
+                name: "Sig Sauer M17 / M18 (P320)",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "17 / 21 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,73–0,83 kg",
+                units: "U.S. Army, Marines, Air Force, Navy",
+                notes: "Sistema modular de pistola de las fuerzas estadounidenses."
+              },
+              {
+                name: "Carabina M4 / M4A1",
+                kind: "Carabina de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–950 dpm",
+                range: "500 m (puntual) / 600 m (área)",
+                weight: "2,88–3,1 kg",
+                units: "U.S. Army, USMC y ramas aliadas",
+                notes: "Carabina principal de infantería durante décadas."
+              },
+              {
+                name: "Sig Sauer XM7 (MCAR / NGSW)",
+                kind: "Fusil de combate",
+                ammo: "6,8×51 mm (.277 Fury)",
+                mag: "20 cartuchos",
+                rpm: "~800 dpm",
+                range: "600+ m",
+                weight: "3,8 kg (sin óptica)",
+                units: "Unidades de combate seleccionadas del U.S. Army",
+                notes: "Mayor energía y alcance frente a blindaje individual moderno."
+              },
+              {
+                name: "M249 SAW / M240B",
+                kind: "Ametralladora ligera y media",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 cartuchos",
+                rpm: "~750 (M249) / ~650–950 (M240B)",
+                range: "600–1.100 m",
+                weight: "7,5 kg / 12,5 kg",
+                units: "Infantería, blindados y apoyo",
+                notes: "Apoyo de fuego sostenido de pelotón y vehículo."
+              },
+              {
+                name: "M2A1 Browning",
+                kind: "Ametralladora pesada",
+                ammo: "12,7×99 mm (.50 BMG)",
+                mag: "Cinta metálica",
+                rpm: "~450–600 dpm",
+                range: "1.500–1.830 m",
+                weight: "38,2 kg",
+                units: "Todas las ramas de las FF. AA. de EE. UU.",
+                notes: "Ametralladora pesada icónica de apoyo y montaje vehicular."
+              },
+              {
+                name: "FGM-148 Javelin",
+                kind: "Sistema anticarro guiado",
+                ammo: "Misil 127 mm carga hueca tándem",
+                mag: "1 tubo lanzador",
+                rpm: "Disparo y olvido (fire-and-forget)",
+                range: "2.500–4.000 m",
+                weight: "22,3 kg (unidad completa)",
+                units: "U.S. Army, USMC",
+                notes: "Ataque superior contra carros de combate y blindados."
+              }
+            ],
+            vehicles: [
+              {
+                name: "HMMWV / Oshkosh JLTV",
+                kind: "Vehículo táctico ligero 4x4",
+                armor: "STANAG 4569 modular / blindaje balístico y antiminas",
+                crew: "2 a 4–5 ocupantes",
+                speed: "105–120 km/h",
+                armament: "12,7 mm, Mk19 40 mm, TOW o estación remota",
+                units: "U.S. Army, USMC",
+                notes: "Reemplazo progresivo del Humvee en misiones de alta amenaza."
+              },
+              {
+                name: "M2 Bradley IFV",
+                kind: "Vehículo de Combate de Infantería",
+                armor: "Blindaje laminado/espaciado + reactivo (ERA) según versión",
+                crew: "3 tripulantes + 6 soldados",
+                speed: "56–66 km/h",
+                armament: "Cañón automático 25 mm M242 + misiles TOW + 7,62 mm",
+                units: "U.S. Army",
+                notes: "Transporte protegido y apoyo anticarro de infantería."
+              },
+              {
+                name: "M1A2 Abrams (SEPv3)",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto Chobham/uranio empobrecido + ERA opcional",
+                crew: "4 tripulantes",
+                speed: "67 km/h (carretera) / ~40 km/h (campo)",
+                armament: "Cañón 120 mm M256 + .50 cal + 2× 7,62 mm",
+                units: "U.S. Army, USMC",
+                notes: "Carro de combate pesado con turbina multicombustible."
+              },
+              {
+                name: "UH-60 Black Hawk",
+                kind: "Helicóptero utilitario / asalto",
+                armor: "Placas balísticas en cabina y zonas críticas",
+                crew: "2 pilotos + 2 jefes de tripulación + hasta 11 soldados",
+                speed: "280 km/h",
+                armament: "2× ametralladoras M240 / M134 Minigun",
+                units: "U.S. Army, Navy, Air Force",
+                notes: "Asalto aéreo, transporte táctico y evacuación médica."
+              },
+              {
+                name: "F/A-18E/F Super Hornet",
+                kind: "Caza polivalente embarcado",
+                armor: "Célula aeronáutica de combate naval",
+                crew: "1 (E) / 2 (F)",
+                speed: "Mach 1,8 (~1.915 km/h)",
+                armament: "Cañón 20 mm M61A2 + misiles y bombas guiadas",
+                units: "U.S. Navy",
+                notes: "Operaciones desde portaaviones en superioridad aérea y ataque."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "ger",
+        name: "Alemania",
+        flag: "🇩🇪",
+        region: "Europa",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Landespolizei", "Bundespolizei", "GSG 9 / SEK"],
+            weapons: [
+              {
+                name: "HK SFP9 / HK P30 / HK P2000",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71–0,78 kg",
+                units: "Landespolizei, Bundespolizei",
+                notes: "Pistola ergonómica de dotación policial."
+              },
+              {
+                name: "HK MP5A3 / HK MP5K",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 30 cartuchos",
+                rpm: "~800 dpm",
+                range: "100–200 m",
+                weight: "2,0–2,8 kg",
+                units: "Bundespolizei, SEK, GSG 9",
+                notes: "Estándar clásico de intervención policial alemana."
+              },
+              {
+                name: "HK G36 / HK416 / HK417",
+                kind: "Fusil de asalto / Precisión táctica",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "30 / 20 cartuchos",
+                rpm: "~750–850 dpm",
+                range: "400–600 m",
+                weight: "3,4–4,4 kg",
+                units: "GSG 9, SEK, unidades especiales",
+                notes: "Alta precisión y fiabilidad en misiones tácticas."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Vehículo patrulla policial (VW Passat / BMW Serie 3 / Mercedes Vito)",
+                kind: "Patrulla y furgón policial",
+                armor: "Patrulla estándar / furgones especiales con protección reforzada",
+                crew: "2 a 9 ocupantes",
+                speed: "180–250 km/h",
+                armament: "Equipo policial de intervención",
+                units: "Landespolizei, Bundespolizei",
+                notes: "Patrulla de carretera, ciudad y transporte de unidades."
+              },
+              {
+                name: "Rheinmetall Survivor R / ATF Dingo policial",
+                kind: "Blindado de intervención",
+                armor: "Blindaje balístico y antiminas de alta resistencia",
+                crew: "2 tripulantes + 6–8 agentes",
+                speed: "100–120 km/h",
+                armament: "Sin armamento ofensivo pesado (uso policial)",
+                units: "SEK / GSG 9 / Bundespolizei",
+                notes: "Intervención en situaciones críticas y de alto riesgo."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Heer (Ejército)", "Luftwaffe", "Marine", "KSK"],
+            weapons: [
+              {
+                name: "HK P8 (USP) / HK SFP9",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71–0,77 kg",
+                units: "Bundeswehr",
+                notes: "Pistola de servicio de las Fuerzas Armadas alemanas."
+              },
+              {
+                name: "HK G36 / HK416 A7 (G95A1)",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750–850 dpm",
+                range: "500–600 m",
+                weight: "3,5–3,8 kg",
+                units: "Heer, Marine, Luftwaffe, KSK",
+                notes: "G36 en servicio y HK416/G95 en incorporación progresiva."
+              },
+              {
+                name: "MG4 / MG5 (HK121)",
+                kind: "Ametralladora ligera y media",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 cartuchos",
+                rpm: "~640–885 dpm",
+                range: "600–1.200 m",
+                weight: "8,1 kg (MG4) / 11,2 kg (MG5)",
+                units: "Bundeswehr",
+                notes: "Apoyo de fuego moderno de infantería y vehículos."
+              },
+              {
+                name: "Panzerfaust 3",
+                kind: "Lanzacohetes anticarro",
+                ammo: "Ojiva 110 mm HEAT / antiblindaje",
+                mag: "Reutilizable con cartuchos desechables",
+                rpm: "Tiro único",
+                range: "300–600 m",
+                weight: "~12,9 kg (listo para disparar)",
+                units: "Heer",
+                notes: "Arma anticarro portátil de infantería."
+              }
+            ],
+            vehicles: [
+              {
+                name: "GTK Boxer",
+                kind: "Vehículo blindado de ruedas 8×8",
+                armor: "Módulos AMAP / STANAG 4569 de altísimo nivel balístico y antiminas",
+                crew: "3 tripulantes + hasta 8 soldados",
+                speed: "103 km/h",
+                armament: "Estación remota 12,7 mm, 40 mm o torre 30 mm (según módulo)",
+                units: "Heer (y ejércitos aliados)",
+                notes: "Diseño modular de alta protección y supervivencia."
+              },
+              {
+                name: "SPz Puma",
+                kind: "Vehículo de Combate de Infantería",
+                armor: "Blindaje modular avanzado + sistemas de autoprotección",
+                crew: "3 tripulantes + 6 granaderos",
+                speed: "70 km/h",
+                armament: "Cañón automático 30 mm MK 30-2/ABM + 5,56 mm MG4",
+                units: "Heer",
+                notes: "Uno de los VCI más protegidos de su categoría."
+              },
+              {
+                name: "Leopard 2A6 / 2A7V",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto multicapa + refuerzos en casco y torre",
+                crew: "4 tripulantes",
+                speed: "68–70 km/h",
+                armament: "Cañón 120 mm L/55 + ametralladoras 7,62 mm MG3/MG5",
+                units: "Heer",
+                notes: "Referente europeo de carro de combate principal."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "fra",
+        name: "Francia",
+        flag: "🇫🇷",
+        region: "Europa",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Police Nationale", "Gendarmerie Nationale", "RAID / BRI / GIGN"],
+            weapons: [
+              {
+                name: "Sig Sauer SP 2022 / Glock 17",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71–0,82 kg",
+                units: "Police Nationale, Gendarmerie",
+                notes: "Pistola de servicio estándar en Francia."
+              },
+              {
+                name: "HK MP5 / HK UMP",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "25–30 cartuchos",
+                rpm: "~600–800 dpm",
+                range: "100–200 m",
+                weight: "2,1–2,8 kg",
+                units: "GIGN, RAID, BRI, unidades de intervención",
+                notes: "Intervención táctica y seguridad."
+              },
+              {
+                name: "HK G36 / HK416",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750–850 dpm",
+                range: "400–600 m",
+                weight: "3,4–3,7 kg",
+                units: "GIGN, RAID, BRI",
+                notes: "Operaciones antiterroristas y de alto riesgo."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Peugeot 5008 / Renault Mégane / Ford Focus policial",
+                kind: "Patrulla de seguridad / carretera",
+                armor: "Patrulla estándar",
+                crew: "2 a 5 ocupantes",
+                speed: "190–240 km/h",
+                armament: "Equipo individual de dotación",
+                units: "Police Nationale, Gendarmerie",
+                notes: "Patrulla urbana, autopistas y respuesta rápida."
+              },
+              {
+                name: "Centigon / blindados de intervención policial",
+                kind: "Vehículo blindado táctico",
+                armor: "Blindaje balístico de protección de tripulación",
+                crew: "2 tripulantes + 6–8 agentes",
+                speed: "110+ km/h",
+                armament: "Uso táctico / sin cañón pesado",
+                units: "RAID, BRI, GIGN",
+                notes: "Despliegue protegido en intervenciones críticas."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Armée de Terre", "Marine Nationale", "Armée de l'Air et de l'Espace"],
+            weapons: [
+              {
+                name: "Glock 17 Gen 4 / PAMAS G1",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71–0,97 kg",
+                units: "Fuerzas Armadas francesas",
+                notes: "Glock 17 como relevo progresivo del PAMAS."
+              },
+              {
+                name: "Heckler & Koch HK416F",
+                kind: "Fusil de asalto estándar",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~850 dpm",
+                range: "400–600 m",
+                weight: "3,56 kg",
+                units: "Armée de Terre, Marine, Armée de l'Air",
+                notes: "Sustituyó al FAMAS como fusil estándar francés."
+              },
+              {
+                name: "FN Minimi / FN MAG 58",
+                kind: "Ametralladora ligera y media",
+                ammo: "5,56×45 mm / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 cartuchos",
+                rpm: "~700–1.000 dpm",
+                range: "600–1.200 m",
+                weight: "6,8–11,8 kg",
+                units: "Armée de Terre",
+                notes: "Apoyo de fuego de infantería y vehículos."
+              }
+            ],
+            vehicles: [
+              {
+                name: "VBMR Griffon",
+                kind: "Vehículo blindado multirrol 6×6",
+                armor: "STANAG 4569 modular avanzado",
+                crew: "3 tripulantes + 8 soldados",
+                speed: "90 km/h",
+                armament: "Torreta remota 12,7 mm o 7,62 mm / lanzagranadas 40 mm",
+                units: "Armée de Terre",
+                notes: "Transporte blindado principal del programa Scorpion."
+              },
+              {
+                name: "EBRC Jaguar",
+                kind: "Vehículo blindado de reconocimiento y combate 6×6",
+                armor: "STANAG 4569 con blindaje modular",
+                crew: "3 tripulantes",
+                speed: "90 km/h",
+                armament: "Cañón telescópico 40 mm + misiles MMP + 7,62 mm",
+                units: "Armée de Terre",
+                notes: "Exploración armada y combate anticarro."
+              },
+              {
+                name: "AMX Leclerc",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje modular compuesto y reactivo",
+                crew: "3 tripulantes (con cargador automático)",
+                speed: "71 km/h",
+                armament: "Cañón 120 mm CN120-26 + 12,7 mm coaxial + 7,62 mm",
+                units: "Armée de Terre",
+                notes: "Carro de combate de 3 tripulantes con cargador automático."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "gbr",
+        name: "Reino Unido",
+        flag: "🇬🇧",
+        region: "Europa",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Metropolitan Police", "Authorized Firearms Officers (AFO / CTSFO)"],
+            weapons: [
+              {
+                name: "Glock 17 / Glock 19",
+                kind: "Pistola de oficiales armados",
+                ammo: "9×19 mm Parabellum",
+                mag: "17 / 15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,71 kg",
+                units: "AFO / CTSFO",
+                notes: "Arma corta estándar de unidades armadas británicas."
+              },
+              {
+                name: "Heckler & Koch MP5",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "30 cartuchos",
+                rpm: "~800 dpm",
+                range: "100–200 m",
+                weight: "2,5 kg",
+                units: "Unidades de protección y respuesta armada",
+                notes: "Compacto y controlado para entornos urbanos."
+              },
+              {
+                name: "Sig Sauer MCX / HK416",
+                kind: "Carabina táctica",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750–850 dpm",
+                range: "300–500 m",
+                weight: "2,8–3,5 kg",
+                units: "CTSFO / Specialist Firearms",
+                notes: "Carabina táctica de respuesta a amenazas graves."
+              }
+            ],
+            vehicles: [
+              {
+                name: "BMW X5 / Volvo V90 / Skoda Octavia policial",
+                kind: "Patrulla y respuesta rápida (ARV)",
+                armor: "Patrulla estándar / versiones ARV con protección balística",
+                crew: "2 a 5 ocupantes",
+                speed: "200–250 km/h",
+                armament: "Armamento de respuesta armada en ARV",
+                units: "Police forces UK",
+                notes: "Respuesta rápida y patrulla."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["British Army", "Royal Navy / Royal Marines", "Royal Air Force"],
+            weapons: [
+              {
+                name: "Glock 17 (L131A1)",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71 kg",
+                units: "British Army, Royal Marines, RAF, Royal Navy",
+                notes: "Pistola estándar de las Fuerzas Armadas británicas."
+              },
+              {
+                name: "SA80 A2 / A3 (L85A2 / L85A3)",
+                kind: "Fusil de asalto bullpup",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~610–775 dpm",
+                range: "400–500 m",
+                weight: "4,1–4,5 kg (con óptica)",
+                units: "British Army, Royal Marines",
+                notes: "Fusil bullpup estándar de infantería británica."
+              },
+              {
+                name: "L7A2 GPMG (FN MAG)",
+                kind: "Ametralladora de propósito general",
+                ammo: "7,62×51 mm OTAN",
+                mag: "Cinta 100–200 cartuchos",
+                rpm: "~750–1.000 dpm",
+                range: "800–1.200 m",
+                weight: "10,9 kg",
+                units: "British Army",
+                notes: "Apoyo de fuego de infantería y vehículos."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Foxhound (Ocelot)",
+                kind: "Vehículo protegido de patrulla 4×4",
+                armor: "Casco en V y protección modular balística/antiminas",
+                crew: "2 tripulantes + 4 soldados",
+                speed: "113 km/h",
+                armament: "12,7 mm o 7,62 mm",
+                units: "British Army",
+                notes: "Alta protección explosiva y balística en tamaño compacto."
+              },
+              {
+                name: "Challenger 2 / Challenger 3",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto Dorchester de segunda/tercera generación",
+                crew: "4 tripulantes",
+                speed: "56–60 km/h",
+                armament: "Cañón estriado 120 mm L30A1 (o 120 mm ánima lisa en Ch3) + 7,62 mm",
+                units: "British Army",
+                notes: "Carro de combate pesado británico."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "isr",
+        name: "Israel",
+        flag: "🇮🇱",
+        region: "Oriente Próximo",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Israel Police", "Border Police (Magav)", "Yamam"],
+            weapons: [
+              {
+                name: "Glock 17 / Glock 19 / Glock 26",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "10–17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,56–0,71 kg",
+                units: "Israel Police, Magav, Yamam",
+                notes: "Amplia adopción en policía y unidades especiales."
+              },
+              {
+                name: "IWI Tavor X95 / M4",
+                kind: "Fusil bullpup / Carabina",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750–900 dpm",
+                range: "300–500 m",
+                weight: "2,9–3,3 kg",
+                units: "Magav, Yamam",
+                notes: "Diseño compacto ideal para entornos urbanos."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Vehículos de seguridad y respuesta policial",
+                kind: "Patrulla y vehículo táctico",
+                armor: "Refuerzo balístico según unidad y zona",
+                crew: "2 a 6 ocupantes",
+                speed: "140–200 km/h",
+                armament: "Dotación policial / táctica",
+                units: "Israel Police, Magav",
+                notes: "Seguridad urbana, fronteras y respuesta rápida."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Fuerzas de Defensa (IDF)", "Infantería / Blindados / Fuerzas Especiales"],
+            weapons: [
+              {
+                name: "Glock 17 / Glock 19",
+                kind: "Pistola de servicio",
+                ammo: "9×19 mm Parabellum",
+                mag: "15–17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,71 kg",
+                units: "IDF",
+                notes: "Arma corta de dotación."
+              },
+              {
+                name: "IWI Tavor X95 / M4A1",
+                kind: "Fusil de asalto / Carabina",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~750–950 dpm",
+                range: "400–500 m",
+                weight: "2,9–3,3 kg",
+                units: "Infantería y unidades de combate IDF",
+                notes: "Fuerte presencia en combate urbano y mecanizado."
+              },
+              {
+                name: "IWI Negev NG7",
+                kind: "Ametralladora ligera / media",
+                ammo: "7,62×51 mm OTAN",
+                mag: "Tambor 150 cartuchos / cinta",
+                rpm: "~850–1.050 dpm",
+                range: "800–1.000 m",
+                weight: "~7,95 kg",
+                units: "Infantería IDF",
+                notes: "Ametralladora de apoyo en calibre 7,62 mm."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Namer APC / IFV",
+                kind: "Transporte blindado pesado de infantería",
+                armor: "Blindaje pesado basado en chasis Merkava + sistema Trophy (APS)",
+                crew: "3 tripulantes + hasta 9 soldados",
+                speed: "60 km/h",
+                armament: "Estación remota 12,7 mm o cañón 30 mm + 7,62 mm",
+                units: "IDF",
+                notes: "Máxima protección de infantería sobre chasis de carro."
+              },
+              {
+                name: "Merkava Mk4 / Barak",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje modular inclinado con motor delantero + sistema activo Trophy",
+                crew: "4 tripulantes",
+                speed: "64 km/h",
+                armament: "Cañón 120 mm + 12,7 mm + 2× 7,62 mm + mortero interno 60 mm",
+                units: "IDF",
+                notes: "Motor delantero para mayor protección frontal de la tripulación."
+              }
+            ]
+          }
+        }
+      }
+    ];
+
+    function loadCustomItems() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CUSTOM_ITEMS_KEY));
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomItems(list) {
+      localStorage.setItem(CUSTOM_ITEMS_KEY, JSON.stringify(list));
+    }
+
+    let customItems = loadCustomItems();
+
+    let state = {
+      countryId: null, // null = selector de país
+      branch: null,    // "police" | "army" | null
+      category: null,  // "weapons" | "vehicles" | null
+      subFilter: "ALL",
+      search: "",
+      compareIds: []   // máximo 2 ids del mismo tipo (weapon o vehicle)
+    };
+
+    function getAllCountryEntries(countryId, branch, category) {
+      const country = CATALOG_DATA.find((c) => c.id === countryId);
+      if (!country || !country.branches[branch]) return [];
+      const baseList = (country.branches[branch][category] || []).map((item, idx) => ({
+        ...item,
+        _id: `${countryId}_${branch}_${category}_${idx}`,
+        _countryId: countryId,
+        _countryName: country.name,
+        _flag: country.flag,
+        _branch: branch,
+        _category: category,
+        _isCustom: false
+      }));
+
+      const extraList = customItems
+        .filter((it) => it.countryId === countryId && it.branch === branch && it.category === category)
+        .map((it) => ({
+          ...it,
+          _id: it.id,
+          _countryId: country.id,
+          _countryName: country.name,
+          _flag: country.flag,
+          _branch: branch,
+          _category: category,
+          _isCustom: true
+        }));
+
+      return [...baseList, ...extraList];
+    }
+
+    function getAllItemsAcrossCatalog() {
+      const results = [];
+      CATALOG_DATA.forEach((c) => {
+        ["police", "army"].forEach((br) => {
+          ["weapons", "vehicles"].forEach((cat) => {
+            results.push(...getAllCountryEntries(c.id, br, cat));
+          });
+        });
+      });
+      return results;
+    }
+
+    function findItemById(id) {
+      return getAllItemsAcrossCatalog().find((x) => x._id === id) || null;
+    }
+
+    function renderBreadcrumbs() {
+      const el = document.getElementById("breadcrumbs");
+      el.innerHTML = "";
+
+      const addBtn = (label, onClick, isActive = false) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `crumb-btn${isActive ? " active-pill" : ""}`;
+        b.textContent = label;
+        b.addEventListener("click", onClick);
+        el.appendChild(b);
+      };
+
+      const addSep = () => {
+        const s = document.createElement("span");
+        s.className = "crumb-sep";
+        s.textContent = "›";
+        el.appendChild(s);
+      };
+
+      addBtn("🌍 Países", () => {
+        state.countryId = null;
+        state.branch = null;
+        state.category = null;
+        state.subFilter = "ALL";
+        render();
+      }, !state.countryId && !state.search.trim());
+
+      if (state.countryId) {
+        const c = CATALOG_DATA.find((x) => x.id === state.countryId);
+        if (c) {
+          addSep();
+          addBtn(`${c.flag} ${c.name}`, () => {
+            state.branch = null;
+            state.category = null;
+            state.subFilter = "ALL";
+            render();
+          }, Boolean(state.countryId && !state.branch));
+        }
+      }
+
+      if (state.branch) {
+        addSep();
+        const bLabel = state.branch === "police" ? "🚓 Policía" : "🪖 Ejército";
+        addBtn(bLabel, () => {
+          state.category = null;
+          state.subFilter = "ALL";
+          render();
+        }, Boolean(state.branch && !state.category));
+      }
+
+      if (state.category) {
+        addSep();
+        const catLabel = state.category === "weapons" ? "🔫 Armamento" : "🚙 Vehículos";
+        addBtn(catLabel, () => {
+          render();
+        }, true);
+      }
+    }
+
+    function renderItemCard(item) {
+      const card = document.createElement("article");
+      card.className = "item-card";
+
+      const isCompared = state.compareIds.includes(item._id);
+      const branchLabel = item._branch === "police" ? "Policía" : "Ejército";
+      const branchClass = item._branch === "police" ? "police" : "army";
+
+      const header = document.createElement("div");
+      header.className = "item-header";
+      header.innerHTML = `
+        <div>
+          <h3 class="item-name">${item.name}</h3>
+          <p class="item-origin">${item._flag} ${item._countryName} · <span class="badge ${branchClass}">${branchLabel}</span> <span class="badge">${item.kind || ""}</span></p>
+        </div>
+      `;
+
+      const specs = document.createElement("div");
+      specs.className = "specs-list";
+
+      if (item._category === "weapons") {
+        specs.innerHTML = `
+          <div class="spec-box full">
+            <span class="spec-label">Munición / Calibre</span>
+            <span class="spec-val"><span class="badge ammo">${item.ammo || "No especificado"}</span></span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Cargador</span>
+            <span class="spec-val">${item.mag || "—"}</span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Cadencia / Acción</span>
+            <span class="spec-val">${item.rpm || "—"}</span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Alcance efectivo</span>
+            <span class="spec-val">${item.range || "—"}</span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Peso</span>
+            <span class="spec-val">${item.weight || "—"}</span>
+          </div>
+          <div class="spec-box full">
+            <span class="spec-label">Unidades que lo usan</span>
+            <span class="spec-val">${item.units || "—"}</span>
+          </div>
+        `;
+      } else {
+        specs.innerHTML = `
+          <div class="spec-box full">
+            <span class="spec-label">Tipo / Nivel de blindaje</span>
+            <span class="spec-val">${item.armor || "No especificado"}</span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Ocupantes máximos</span>
+            <span class="spec-val">${item.crew || "—"}</span>
+          </div>
+          <div class="spec-box">
+            <span class="spec-label">Velocidad / Motor</span>
+            <span class="spec-val">${item.speed || "—"}</span>
+          </div>
+          <div class="spec-box full">
+            <span class="spec-label">Armamento / Equipamiento</span>
+            <span class="spec-val">${item.armament || "—"}</span>
+          </div>
+          <div class="spec-box full">
+            <span class="spec-label">Unidades que lo usan</span>
+            <span class="spec-val">${item.units || "—"}</span>
+          </div>
+        `;
+      }
+
+      const notes = document.createElement("p");
+      notes.className = "item-notes";
+      notes.textContent = item.notes || "";
+
+      const footer = document.createElement("div");
+      footer.className = "item-footer";
+
+      const cmpBtn = document.createElement("button");
+      cmpBtn.type = "button";
+      cmpBtn.className = isCompared ? "active-pill" : "";
+      cmpBtn.textContent = isCompared ? "✓ En comparador" : "Comparar";
+      cmpBtn.addEventListener("click", () => toggleCompare(item));
+
+      footer.appendChild(cmpBtn);
+
+      if (item._isCustom) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "Borrar";
+        delBtn.addEventListener("click", () => {
+          customItems = customItems.filter((x) => x.id !== item._id);
+          saveCustomItems(customItems);
+          state.compareIds = state.compareIds.filter((id) => id !== item._id);
+          render();
+        });
+        footer.appendChild(delBtn);
+      }
+
+      card.appendChild(header);
+      card.appendChild(specs);
+      if (item.notes) card.appendChild(notes);
+      card.appendChild(footer);
+
+      return card;
+    }
+
+    function toggleCompare(item) {
+      const idx = state.compareIds.indexOf(item._id);
+      if (idx !== -1) {
+        state.compareIds.splice(idx, 1);
+      } else {
+        if (state.compareIds.length > 0) {
+          const first = findItemById(state.compareIds[0]);
+          if (first && first._category !== item._category) {
+            state.compareIds = [item._id];
+            renderCompareBar();
+            render();
+            return;
+          }
+        }
+        if (state.compareIds.length >= 2) {
+          state.compareIds.shift();
+        }
+        state.compareIds.push(item._id);
+      }
+      renderCompareBar();
+      render();
+    }
+
+    function renderCompareBar() {
+      const bar = document.getElementById("compareBar");
+      const text = document.getElementById("compareSummaryText");
+      const openBtn = document.getElementById("openCompareModalBtn");
+
+      if (state.compareIds.length === 0) {
+        bar.classList.remove("visible");
+        return;
+      }
+
+      bar.classList.add("visible");
+      const items = state.compareIds.map(findItemById).filter(Boolean);
+      text.textContent = `Seleccionados para comparar (${items.length}/2): ${items.map((i) => i.name).join(" vs ")}`;
+      openBtn.disabled = items.length < 2;
+    }
+
+    function openCompareModal() {
+      const items = state.compareIds.map(findItemById).filter(Boolean);
+      if (items.length < 2) return;
+      const [a, b] = items;
+      const isWeapon = a._category === "weapons";
+
+      const rows = isWeapon
+        ? [
+            ["País / Cuerpo", `${a._flag} ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._flag} ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
+            ["Tipo", a.kind || "—", b.kind || "—"],
+            ["Munición / Calibre", a.ammo || "—", b.ammo || "—"],
+            ["Cargador", a.mag || "—", b.mag || "—"],
+            ["Cadencia / Acción", a.rpm || "—", b.rpm || "—"],
+            ["Alcance efectivo", a.range || "—", b.range || "—"],
+            ["Peso", a.weight || "—", b.weight || "—"],
+            ["Unidades", a.units || "—", b.units || "—"]
+          ]
+        : [
+            ["País / Cuerpo", `${a._flag} ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._flag} ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
+            ["Tipo", a.kind || "—", b.kind || "—"],
+            ["Blindaje", a.armor || "—", b.armor || "—"],
+            ["Ocupantes máx.", a.crew || "—", b.crew || "—"],
+            ["Velocidad / Motor", a.speed || "—", b.speed || "—"],
+            ["Armamento", a.armament || "—", b.armament || "—"],
+            ["Unidades", a.units || "—", b.units || "—"]
+          ];
+
+      const container = document.getElementById("compareTableContainer");
+      container.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>${a.name}</th>
+              <th>${b.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(([k, v1, v2]) => `<tr><th>${k}</th><td>${v1}</td><td>${v2}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+      document.getElementById("compareModal").classList.add("open");
+    }
+
+    function render() {
+      renderBreadcrumbs();
+      const container = document.getElementById("viewContainer");
+      container.innerHTML = "";
+
+      const q = state.search.trim().toLowerCase();
+
+      // Búsqueda global en todo el catálogo
+      if (q) {
+        const matches = getAllItemsAcrossCatalog().filter((it) => {
+          const hay = [
+            it.name,
+            it._countryName,
+            it.kind,
+            it.ammo,
+            it.armor,
+            it.crew,
+            it.units,
+            it.armament,
+            it.notes
+          ].filter(Boolean).join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+
+        const heading = document.createElement("div");
+        heading.className = "toolbar-panel";
+        heading.innerHTML = `<strong>Resultados de búsqueda para "${state.search.trim()}" (${matches.length})</strong>`;
+        container.appendChild(heading);
+
+        if (matches.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-msg";
+          empty.textContent = "No se encontró ningún arma o vehículo con ese criterio.";
+          container.appendChild(empty);
+          return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "catalog-grid";
+        matches.forEach((m) => grid.appendChild(renderItemCard(m)));
+        container.appendChild(grid);
+        return;
+      }
+
+      // Nivel 1: Elegir País
+      if (!state.countryId) {
+        const grid = document.createElement("div");
+        grid.className = "grid-cards";
+
+        CATALOG_DATA.forEach((country) => {
+          const wCount =
+            getAllCountryEntries(country.id, "police", "weapons").length +
+            getAllCountryEntries(country.id, "army", "weapons").length;
+          const vCount =
+            getAllCountryEntries(country.id, "police", "vehicles").length +
+            getAllCountryEntries(country.id, "army", "vehicles").length;
+
+          const card = document.createElement("div");
+          card.className = "select-card";
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="card-flag">${country.flag}</span>
+              <span class="badge">${country.region}</span>
+            </div>
+            <div>
+              <h2 class="card-title">${country.name}</h2>
+              <p class="card-sub">${wCount} armas · ${vCount} vehículos</p>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            state.countryId = country.id;
+            state.branch = null;
+            state.category = null;
+            state.subFilter = "ALL";
+            render();
+          });
+          grid.appendChild(card);
+        });
+
+        container.appendChild(grid);
+        return;
+      }
+
+      const country = CATALOG_DATA.find((c) => c.id === state.countryId);
+      if (!country) return;
+
+      // Nivel 2: Elegir Policía o Ejército
+      if (!state.branch) {
+        const grid = document.createElement("div");
+        grid.className = "grid-cards";
+
+        const policeW = getAllCountryEntries(country.id, "police", "weapons").length;
+        const policeV = getAllCountryEntries(country.id, "police", "vehicles").length;
+        const policeCard = document.createElement("div");
+        policeCard.className = "select-card branch-police";
+        policeCard.innerHTML = `
+          <div class="card-top">
+            <span class="card-flag">🚓</span>
+            <span class="badge police">Policía</span>
+          </div>
+          <div>
+            <h2 class="card-title">${country.branches.police.label}</h2>
+            <p class="card-sub">Unidades: ${country.branches.police.units.join(", ")}</p>
+            <p class="card-sub" style="margin-top:6px;">${policeW} armas · ${policeV} vehículos</p>
+          </div>
+        `;
+        policeCard.addEventListener("click", () => {
+          state.branch = "police";
+          state.category = null;
+          state.subFilter = "ALL";
+          render();
+        });
+
+        const armyW = getAllCountryEntries(country.id, "army", "weapons").length;
+        const armyV = getAllCountryEntries(country.id, "army", "vehicles").length;
+        const armyCard = document.createElement("div");
+        armyCard.className = "select-card branch-army";
+        armyCard.innerHTML = `
+          <div class="card-top">
+            <span class="card-flag">🪖</span>
+            <span class="badge army">Ejército</span>
+          </div>
+          <div>
+            <h2 class="card-title">${country.branches.army.label}</h2>
+            <p class="card-sub">Ramas/Unidades: ${country.branches.army.units.join(", ")}</p>
+            <p class="card-sub" style="margin-top:6px;">${armyW} armas · ${armyV} vehículos</p>
+          </div>
+        `;
+        armyCard.addEventListener("click", () => {
+          state.branch = "army";
+          state.category = null;
+          state.subFilter = "ALL";
+          render();
+        });
+
+        grid.appendChild(policeCard);
+        grid.appendChild(armyCard);
+        container.appendChild(grid);
+        return;
+      }
+
+      // Nivel 3: Elegir Armamento o Vehículos
+      if (!state.category) {
+        const grid = document.createElement("div");
+        grid.className = "grid-cards";
+
+        const wList = getAllCountryEntries(country.id, state.branch, "weapons");
+        const vList = getAllCountryEntries(country.id, state.branch, "vehicles");
+
+        const wCard = document.createElement("div");
+        wCard.className = "select-card";
+        wCard.innerHTML = `
+          <div class="card-top">
+            <span class="card-flag">🔫</span>
+            <span class="badge ammo">${wList.length} modelos</span>
+          </div>
+          <div>
+            <h2 class="card-title">Armamento</h2>
+            <p class="card-sub">Pistolas, subfusiles, fusiles, escopetas, precisión, ametralladoras y munición.</p>
+          </div>
+        `;
+        wCard.addEventListener("click", () => {
+          state.category = "weapons";
+          state.subFilter = "ALL";
+          render();
+        });
+
+        const vCard = document.createElement("div");
+        vCard.className = "select-card";
+        vCard.innerHTML = `
+          <div class="card-top">
+            <span class="card-flag">🚙</span>
+            <span class="badge">${vList.length} modelos</span>
+          </div>
+          <div>
+            <h2 class="card-title">Vehículos</h2>
+            <p class="card-sub">Patrullas, furgones, blindados, carros de combate, aeronaves y buques con blindaje y ocupantes.</p>
+          </div>
+        `;
+        vCard.addEventListener("click", () => {
+          state.category = "vehicles";
+          state.subFilter = "ALL";
+          render();
+        });
+
+        grid.appendChild(wCard);
+        grid.appendChild(vCard);
+        container.appendChild(grid);
+        return;
+      }
+
+      // Nivel 4: Listado de Armamento o Vehículos
+      const items = getAllCountryEntries(country.id, state.branch, state.category);
+      const kinds = ["ALL", ...Array.from(new Set(items.map((x) => x.kind).filter(Boolean)))];
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "toolbar-panel";
+
+      const pillsWrap = document.createElement("div");
+      pillsWrap.className = "filter-pills";
+      kinds.forEach((k) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `filter-pill${state.subFilter === k ? " active-pill" : ""}`;
+        btn.textContent = k === "ALL" ? `Todos (${items.length})` : k;
+        btn.addEventListener("click", () => {
+          state.subFilter = k;
+          render();
+        });
+        pillsWrap.appendChild(btn);
+      });
+
+      const infoSpan = document.createElement("span");
+      infoSpan.style.color = "var(--muted)";
+      infoSpan.style.fontSize = "0.84rem";
+      infoSpan.textContent = `${country.flag} ${country.name} · ${state.branch === "police" ? "Policía" : "Ejército"}`;
+
+      toolbar.appendChild(pillsWrap);
+      toolbar.appendChild(infoSpan);
+      container.appendChild(toolbar);
+
+      const filtered = state.subFilter === "ALL"
+        ? items
+        : items.filter((it) => it.kind === state.subFilter);
+
+      const grid = document.createElement("div");
+      grid.className = "catalog-grid";
+      filtered.forEach((it) => grid.appendChild(renderItemCard(it)));
+      container.appendChild(grid);
+    }
+
+    // Eventos globales
+    const searchInput = document.getElementById("globalSearchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.style.display = state.search.trim() ? "inline-block" : "none";
+      render();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.style.display = "none";
+      render();
+    });
+
+    document.getElementById("clearCompareBtn").addEventListener("click", () => {
+      state.compareIds = [];
+      renderCompareBar();
+      render();
+    });
+
+    document.getElementById("openCompareModalBtn").addEventListener("click", openCompareModal);
+    document.getElementById("closeCompareModalBtn").addEventListener("click", () => {
+      document.getElementById("compareModal").classList.remove("open");
+    });
+    document.getElementById("compareModal").addEventListener("click", (e) => {
+      if (e.target.id === "compareModal") e.target.classList.remove("open");
+    });
+
+    // Tema claro / oscuro
+    const toggleThemeBtn = document.getElementById("toggleThemeBtn");
+    toggleThemeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("theme-light");
+      toggleThemeBtn.textContent = isLight ? "🌙 Tema oscuro" : "☀️ Tema claro";
+    });
+
+    // Modal añadir equipo
+    const addModal = document.getElementById("addModal");
+    const addCountrySel = document.getElementById("addCountry");
+    const addCategorySel = document.getElementById("addCategory");
+    const weaponFields = document.getElementById("weaponFields");
+    const vehicleFields = document.getElementById("vehicleFields");
+
+    addCountrySel.innerHTML = CATALOG_DATA.map((c) => `<option value="${c.id}">${c.flag} ${c.name}</option>`).join("");
+
+    addCategorySel.addEventListener("change", () => {
+      const isW = addCategorySel.value === "weapons";
+      weaponFields.style.display = isW ? "grid" : "none";
+      vehicleFields.style.display = isW ? "none" : "grid";
+    });
+
+    document.getElementById("openAddModalBtn").addEventListener("click", () => {
+      if (state.countryId) addCountrySel.value = state.countryId;
+      if (state.branch) document.getElementById("addBranch").value = state.branch;
+      if (state.category) {
+        addCategorySel.value = state.category;
+        addCategorySel.dispatchEvent(new Event("change"));
+      }
+      addModal.classList.add("open");
+    });
+
+    const closeAddModal = () => addModal.classList.remove("open");
+    document.getElementById("closeAddModalBtn").addEventListener("click", closeAddModal);
+    document.getElementById("cancelAddBtn").addEventListener("click", closeAddModal);
+    addModal.addEventListener("click", (e) => {
+      if (e.target === addModal) closeAddModal();
+    });
+
+    document.getElementById("addItemForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cat = addCategorySel.value;
+      const newItem = {
+        id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        countryId: addCountrySel.value,
+        branch: document.getElementById("addBranch").value,
+        category: cat,
+        kind: document.getElementById("addKind").value.trim(),
+        name: document.getElementById("addName").value.trim(),
+        units: document.getElementById("addUnits").value.trim(),
+        ammo: document.getElementById("addAmmo").value.trim(),
+        mag: document.getElementById("addMag").value.trim(),
+        rpm: document.getElementById("addRpm").value.trim(),
+        range: document.getElementById("addRange").value.trim(),
+        weight: document.getElementById("addWeight").value.trim(),
+        armor: document.getElementById("addArmor").value.trim(),
+        crew: document.getElementById("addCrew").value.trim(),
+        speed: document.getElementById("addSpeed").value.trim(),
+        armament: document.getElementById("addArmament").value.trim(),
+        notes: document.getElementById("addNotes").value.trim()
+      };
+
+      customItems.push(newItem);
+      saveCustomItems(customItems);
+      e.target.reset();
+      closeAddModal();
+      render();
+    });
+
+    render();
+ if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("Service Worker no registrado:", err);
+        });
+      });
+    }
+     </script>
+</body>
+</html>
