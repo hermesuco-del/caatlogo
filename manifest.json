@@ -1,0 +1,11 @@
+{
+  "name": "Arsenal & Parque Global",
+  "short_name": "Arsenal Global",
+  "description": "Catálogo de Policía y Ejército por país: armamento, munición y vehículos.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1216",
+  "theme_color": "#3b82f6",
+  "orientation": "any"
+}
