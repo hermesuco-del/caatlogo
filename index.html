@@ -21,7 +21,6 @@
       --police-soft: rgba(37, 99, 235, 0.16);
       --army: #15803d;
       --army-soft: rgba(21, 128, 61, 0.18);
-      --warn: #d97706;
       --radius: 12px;
     }
 
@@ -55,7 +54,7 @@
     }
 
     .app {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 18px;
       display: flex;
@@ -225,9 +224,14 @@
       gap: 8px;
     }
 
-    .card-flag {
-      font-size: 1.7rem;
-      line-height: 1;
+    .card-code {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
     }
 
     .card-title {
@@ -303,7 +307,7 @@
 
     .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
       gap: 14px;
     }
 
@@ -315,6 +319,51 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .item-media {
+      position: relative;
+      width: 100%;
+      height: 175px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #1b2430, #121820);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.theme-light .item-media {
+      background: linear-gradient(135deg, #e2e8f0, #f8fafc);
+    }
+
+    .item-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .item-card:hover .item-media img {
+      transform: scale(1.03);
+    }
+
+    .media-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .media-placeholder span {
+      font-size: 1.8rem;
     }
 
     .item-header {
@@ -330,7 +379,7 @@
     }
 
     .item-origin {
-      margin: 2px 0 0;
+      margin: 4px 0 0;
       font-size: 0.8rem;
       color: var(--muted);
     }
@@ -498,7 +547,7 @@
     <header>
       <div class="brand">
         <h1>🛡️ Arsenal &amp; Parque Global</h1>
-        <p>Catálogo de Policía y Ejército por país · Armamento y munición · Vehículos y blindaje</p>
+        <p>Catálogo mundial de Policía y Ejército · Fotos reales, armamento, munición y vehículos</p>
       </div>
       <div class="header-actions">
         <button type="button" id="openAddModalBtn" class="primary">+ Añadir equipo</button>
@@ -509,7 +558,7 @@
     <nav class="breadcrumb-bar" aria-label="Ruta de navegación">
       <div class="crumbs" id="breadcrumbs"></div>
       <div class="search-box">
-        <input type="text" id="globalSearchInput" placeholder="Buscar arma, calibre (9x19, 5.56...) o vehículo..." />
+        <input type="text" id="globalSearchInput" placeholder="Buscar país, arma, calibre (9x19, 5.56, 12.7...) o vehículo..." />
         <button type="button" id="clearSearchBtn" style="display:none;">✕</button>
       </div>
     </nav>
@@ -575,6 +624,10 @@
             <input type="text" id="addName" placeholder="Ej: HK G36E / URO VAMTAC" required />
           </div>
           <div class="form-field">
+            <label for="addImageUrl">URL de foto (opcional)</label>
+            <input type="url" id="addImageUrl" placeholder="https://..." />
+          </div>
+          <div class="form-field">
             <label for="addUnits">Unidades que lo usan</label>
             <input type="text" id="addUnits" placeholder="Ej: Guardia Civil, GAR, Ejército de Tierra" />
           </div>
@@ -638,13 +691,571 @@
   </div>
 
   <script>
-    const CUSTOM_ITEMS_KEY = "arsenal_global_custom_items_v1";
+    const CUSTOM_ITEMS_KEY = "arsenal_global_custom_items_v2";
+    const PHOTO_CACHE_KEY = "arsenal_global_wiki_photos_v1";
+
+    let photoCache = {};
+    try {
+      photoCache = JSON.parse(localStorage.getItem(PHOTO_CACHE_KEY)) || {};
+    } catch {
+      photoCache = {};
+    }
+
+    function savePhotoCache() {
+      try {
+        localStorage.setItem(PHOTO_CACHE_KEY, JSON.stringify(photoCache));
+      } catch {}
+    }
+
+    // Obtiene miniaturas oficiales desde Wikipedia / Wikimedia Commons según el término wikiQuery
+    async function resolveWikiPhoto(wikiQuery) {
+      if (!wikiQuery) return null;
+      if (Object.prototype.hasOwnProperty.call(photoCache, wikiQuery)) {
+        return photoCache[wikiQuery];
+      }
+      try {
+        const title = encodeURIComponent(wikiQuery.replace(/ /g, "_"));
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
+        if (res.ok) {
+          const data = await res.json();
+          const url = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || null;
+          photoCache[wikiQuery] = url;
+          savePhotoCache();
+          return url;
+        }
+      } catch {}
+      photoCache[wikiQuery] = null;
+      savePhotoCache();
+      return null;
+    }
 
     const CATALOG_DATA = [
       {
+        id: "usa",
+        name: "Estados Unidos",
+        code: "US",
+        region: "Norteamérica",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Local / Metro PD", "SWAT / Tactical", "FBI / ATF / US Marshals", "CBP / Coast Guard LE"],
+            weapons: [
+              {
+                name: "Glock 17 / Glock 19 / Glock 22",
+                wiki: "Glock",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum / .40 S&W",
+                mag: "15–17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,62–0,71 kg",
+                units: "Departamentos locales, estatales, Sheriff y unidades federales",
+                notes: "Pistola de patrulla y servicio más extendida en EE. UU."
+              },
+              {
+                name: "Sig Sauer P320 / P226",
+                wiki: "SIG Sauer P320",
+                kind: "Pistola de servicio / táctica",
+                ammo: "9×19 mm Parabellum / .40 S&W",
+                mag: "15–21 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,73–0,88 kg",
+                units: "Unidades policiales, federales y SWAT",
+                notes: "Alta modularidad con riel para linterna y miras ópticas."
+              },
+              {
+                name: "Beretta 92FS / 92G",
+                wiki: "Beretta 92",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,95 kg",
+                units: "Unidades policiales y agencias",
+                notes: "Pistola clásica de corredera abierta y gran fiabilidad."
+              },
+              {
+                name: "Heckler & Koch MP5 (A2 / A3 / K / SD)",
+                wiki: "Heckler & Koch MP5",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 30 cartuchos",
+                rpm: "~800 dpm",
+                range: "100–200 m",
+                weight: "2,0–2,9 kg",
+                units: "SWAT, FBI HRT, unidades tácticas",
+                notes: "Referente en entrada táctica en inmuebles (CQB)."
+              },
+              {
+                name: "Heckler & Koch UMP45 / UMP9",
+                wiki: "Heckler & Koch UMP",
+                kind: "Subfusil",
+                ammo: ".45 ACP / 9×19 mm Parabellum",
+                mag: "25 / 30 cartuchos",
+                rpm: "~600–700 dpm",
+                range: "100–200 m",
+                weight: "2,1–2,3 kg",
+                units: "Equipos SWAT y unidades tácticas",
+                notes: "Retroceso controlable y carcasa ligera."
+              },
+              {
+                name: "FN P90",
+                wiki: "FN P90",
+                kind: "Subfusil / PDW",
+                ammo: "5,7×28 mm",
+                mag: "50 cartuchos",
+                rpm: "~900 dpm",
+                range: "200 m",
+                weight: "2,54 kg",
+                units: "Unidades tácticas y de protección especial",
+                notes: "Cargador superior de 50 disparos y alta capacidad de penetración."
+              },
+              {
+                name: "Carabina M4 / AR-15 policial",
+                wiki: "M4 carbine",
+                kind: "Carabina / Fusil táctico",
+                ammo: "5,56×45 mm OTAN (.223 Rem)",
+                mag: "30 cartuchos",
+                rpm: "~700–950 dpm",
+                range: "300–500 m",
+                weight: "2,7–3,3 kg",
+                units: "Patrulla con fusil, SWAT y agencias federales",
+                notes: "Arma larga estándar de respuesta a tiradores y amenazas graves."
+              },
+              {
+                name: "Heckler & Koch HK416",
+                wiki: "Heckler & Koch HK416",
+                kind: "Fusil de asalto / Carabina",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–850 dpm",
+                range: "400–500 m",
+                weight: "3,4–3,6 kg",
+                units: "FBI HRT y unidades tácticas de élite",
+                notes: "Pistón de gas de carrera corta de alta resistencia."
+              },
+              {
+                name: "Remington 870 Police / Benelli M4",
+                wiki: "Remington Model 870",
+                kind: "Escopeta táctica",
+                ammo: "Calibre 12 (posta, bala o menos letal)",
+                mag: "5–7 cartuchos",
+                rpm: "Corredera / Semiautomática",
+                range: "35–50 m",
+                weight: "3,2–3,8 kg",
+                units: "Patrulla y SWAT",
+                notes: "Apertura de puertas, contención y munición antidisturbios."
+              },
+              {
+                name: "Remington 700 Police / Accuracy International AT",
+                wiki: "Remington Model 700",
+                kind: "Rifle de precisión",
+                ammo: ".308 Winchester (7,62×51 mm)",
+                mag: "4–10 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "600–900 m",
+                weight: "4,5–6,2 kg",
+                units: "Francotiradores SWAT y equipos tácticos",
+                notes: "Precisión quirúrgica en escenarios urbanos y rescates."
+              },
+              {
+                name: "Lanzagranadas / Lanzadores 40 mm y menos letales",
+                wiki: "M203 grenade launcher",
+                kind: "Lanzador táctico / antidisturbios",
+                ammo: "40×46 mm / munición cinética o gas",
+                mag: "Monotiro / tambor de 6",
+                rpm: "Manual",
+                range: "50–150 m",
+                weight: "2,3–6,5 kg",
+                units: "SWAT y unidades de control de disturbios",
+                notes: "Despliegue de agentes químicos o proyectiles de impacto."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Ford Police Interceptor Utility (Explorer)",
+                wiki: "Ford Interceptor",
+                kind: "Patrulla / SUV policial",
+                armor: "Puertas delanteras nivel balístico IIIA (según paquete)",
+                crew: "2 a 5 ocupantes",
+                speed: "210–240 km/h",
+                armament: "Dotación policial de servicio",
+                units: "Policías locales, Sheriff, patrullas estatales",
+                notes: "SUV patrullero más habitual en EE. UU."
+              },
+              {
+                name: "Dodge Charger Pursuit",
+                wiki: "Dodge Charger (LX)",
+                kind: "Patrulla de carretera / persecución",
+                armor: "Chasis reforzado para patrulla y maniobras de alta velocidad",
+                crew: "2 a 5 ocupantes",
+                speed: "220–250 km/h",
+                armament: "Dotación policial de servicio",
+                units: "State Troopers y patrullas de autopista",
+                notes: "Alta aceleración para control de vías rápidas y persecuciones."
+              },
+              {
+                name: "Lenco BearCat (G2 / G3 / MedEvac)",
+                wiki: "Lenco BearCat",
+                kind: "Vehículo blindado SWAT",
+                armor: "Acero balístico de alta resistencia y vidrio multicapa",
+                crew: "2 tripulantes + 8–10 operadores SWAT",
+                speed: "110–120 km/h",
+                armament: "Escotillas tácticas / sin cañón pesado",
+                units: "SWAT, FBI, unidades tácticas municipales",
+                notes: "Transporte blindado estándar en intervenciones de alto riesgo."
+              },
+              {
+                name: "MRAP / Blindados de apoyo táctico policial",
+                wiki: "MRAP",
+                kind: "Blindado de intervención",
+                armor: "Blindaje balístico y antiminas (casco en V)",
+                crew: "2 tripulantes + 6–8 agentes",
+                speed: "100–110 km/h",
+                armament: "Sin armamento ofensivo pesado (uso policial)",
+                units: "Unidades tácticas especiales y condados",
+                notes: "Protección reforzada en incidentes críticos o zonas hostiles."
+              },
+              {
+                name: "Bell 407 / Airbus H125 (AS350) Policial",
+                wiki: "Bell 407",
+                kind: "Helicóptero policial",
+                armor: "Célula aeronáutica ligera (sin blindaje pesado)",
+                crew: "1–2 pilotos + 2–3 observadores/tácticos",
+                speed: "245–260 km/h",
+                armament: "Sin armamento ofensivo (cámara térmica / foco / altavoz)",
+                units: "Air Support Units (ASU) locales y federales",
+                notes: "Apoyo aéreo en persecuciones, búsqueda y vigilancia."
+              },
+              {
+                name: "Embarcación patrullera policial / Guardacostas LE",
+                wiki: "Response Boat – Medium",
+                kind: "Embarcación policial",
+                armor: "Casco reforzado de aluminio o fibra naval",
+                crew: "3 a 8 tripulantes",
+                speed: "35–50 nudos",
+                armament: "Armamento ligero de dotación",
+                units: "Marine Units y USCG Law Enforcement",
+                notes: "Vigilancia portuaria, fluvial y costera."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["U.S. Army", "U.S. Marine Corps", "U.S. Navy", "U.S. Air Force", "SOCOM"],
+            weapons: [
+              {
+                name: "Sig Sauer M17 / M18 (P320)",
+                wiki: "SIG Sauer M17",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "17 / 21 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,73–0,83 kg",
+                units: "U.S. Army, USMC, USAF, USN",
+                notes: "Arma corta reglamentaria conjunta de las FF. AA. de EE. UU."
+              },
+              {
+                name: "Beretta M9 / M9A3",
+                wiki: "Beretta M9",
+                kind: "Pistola de servicio",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,95–1,1 kg",
+                units: "Unidades activas y reserva de EE. UU.",
+                notes: "Pistola de servicio histórica con amplia presencia."
+              },
+              {
+                name: "Carabina M4 / M4A1",
+                wiki: "M4 carbine",
+                kind: "Carabina de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–950 dpm",
+                range: "500 m (puntual) / 600 m (área)",
+                weight: "2,88–3,1 kg",
+                units: "U.S. Army, USMC, USAF, USN, SOCOM",
+                notes: "Carabina principal de combate de infantería."
+              },
+              {
+                name: "Fusil M16A4",
+                wiki: "M16 rifle",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–900 dpm",
+                range: "550–600 m",
+                weight: "3,4–3,9 kg",
+                units: "U.S. Marine Corps y unidades de instrucción/apoyo",
+                notes: "Cañón de 20 pulgadas con mayor alcance y velocidad inicial."
+              },
+              {
+                name: "Sig Sauer XM7 (MCAR / NGSW)",
+                wiki: "XM7 rifle",
+                kind: "Fusil de combate",
+                ammo: "6,8×51 mm (.277 Fury)",
+                mag: "20 cartuchos",
+                rpm: "~800 dpm",
+                range: "600+ m",
+                weight: "3,8 kg (sin óptica)",
+                units: "Unidades de combate seleccionadas del U.S. Army",
+                notes: "Sustitución progresiva de parte de fusiles y carabinas en combate cercano."
+              },
+              {
+                name: "M27 IAR (HK416 derivado)",
+                wiki: "M27 Infantry Automatic Rifle",
+                kind: "Fusil automático de infantería",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–900 dpm",
+                range: "500–600 m",
+                weight: "3,6–3,9 kg",
+                units: "U.S. Marine Corps",
+                notes: "Fusil automático de escuadra en el Cuerpo de Marines."
+              },
+              {
+                name: "FN SCAR-L / FN SCAR-H (Mk 16 / Mk 17)",
+                wiki: "FN SCAR",
+                kind: "Fusil de asalto / Combate",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "30 / 20 cartuchos",
+                rpm: "~600–650 dpm",
+                range: "400–600 m",
+                weight: "3,3–3,8 kg",
+                units: "SOCOM y unidades de operaciones especiales",
+                notes: "Plataforma modular de operaciones especiales."
+              },
+              {
+                name: "M249 SAW / M250 (NGSW-AR)",
+                wiki: "M249 light machine gun",
+                kind: "Ametralladora ligera",
+                ammo: "5,56×45 mm OTAN / 6,8×51 mm",
+                mag: "Cinta 100–200 cartuchos / cargador",
+                rpm: "~750–850 dpm",
+                range: "600–800 m",
+                weight: "6,0–7,5 kg",
+                units: "Infantería del U.S. Army y USMC",
+                notes: "Apoyo de fuego continuo a nivel de escuadra."
+              },
+              {
+                name: "M240B / M240L",
+                wiki: "M240 machine gun",
+                kind: "Ametralladora media",
+                ammo: "7,62×51 mm OTAN",
+                mag: "Cinta metálica de eslabón",
+                rpm: "~650–950 dpm",
+                range: "800–1.100 m",
+                weight: "10,6–12,5 kg",
+                units: "U.S. Army, USMC, vehículos y helicópteros",
+                notes: "Ametralladora media estándar de gran resistencia."
+              },
+              {
+                name: "M2A1 Browning",
+                wiki: "M2 Browning",
+                kind: "Ametralladora pesada",
+                ammo: "12,7×99 mm (.50 BMG)",
+                mag: "Cinta metálica",
+                rpm: "~450–600 dpm",
+                range: "1.500–1.830 m",
+                weight: "38,2 kg",
+                units: "Todas las ramas de las FF. AA. de EE. UU.",
+                notes: "Fuego pesado contra vehículos ligeros, fortificaciones y blancos lejanos."
+              },
+              {
+                name: "Mk 19 Mod 3",
+                wiki: "Mk 19 grenade launcher",
+                kind: "Lanzagranadas automático",
+                ammo: "Granada 40×53 mm",
+                mag: "Cinta de 32 o 48 granadas",
+                rpm: "~325–375 dpm",
+                range: "1.500–2.200 m",
+                weight: "~32,9 kg (con montaje/munición)",
+                units: "U.S. Army, USMC, vehículos tácticos",
+                notes: "Saturación de área a media y larga distancia."
+              },
+              {
+                name: "M110 SASS / Barrett M82 / M107",
+                wiki: "Barrett M82",
+                kind: "Rifle de precisión / Antimaterial",
+                ammo: "7,62×51 mm OTAN / 12,7×99 mm (.50 BMG)",
+                mag: "10 / 20 cartuchos",
+                rpm: "Semiautomático",
+                range: "800–1.800 m",
+                weight: "6,9–14,8 kg",
+                units: "Tiradores designados, francotiradores y EOD",
+                notes: "Neutralización de personal lejano, vehículos ligeros y material."
+              },
+              {
+                name: "FGM-148 Javelin / AT4",
+                wiki: "FGM-148 Javelin",
+                kind: "Sistema anticarro",
+                ammo: "Misil 127 mm / Cohete 84 mm",
+                mag: "Tubo lanzador",
+                rpm: "Tiro único",
+                range: "300–4.000 m",
+                weight: "6,7–22,3 kg",
+                units: "Infantería del U.S. Army y USMC",
+                notes: "Capacidad antiblindaje de infantería desde corta a gran distancia."
+              },
+              {
+                name: "FIM-92 Stinger",
+                wiki: "FIM-92 Stinger",
+                kind: "Misil antiaéreo portátil (MANPADS)",
+                ammo: "Misil guiado IR/UV",
+                mag: "1 tubo lanzador",
+                rpm: "Tiro único",
+                range: "Hasta ~4.800 m",
+                weight: "~15,2 kg",
+                units: "Defensa antiaérea y unidades de infantería/CAB",
+                notes: "Defensa antiaérea de corto alcance contra aeronaves y drones."
+              }
+            ],
+            vehicles: [
+              {
+                name: "HMMWV (Humvee)",
+                wiki: "Humvee",
+                kind: "Vehículo táctico ligero 4×4",
+                armor: "Blindaje modular / kit de protección según versión",
+                crew: "2 a 4 ocupantes",
+                speed: "105–113 km/h",
+                armament: "12,7 mm, Mk19 40 mm, TOW o 7,62 mm",
+                units: "U.S. Army, USMC, USAF, USN",
+                notes: "Vehículo 4×4 militar emblemático en múltiples configuraciones."
+              },
+              {
+                name: "Oshkosh JLTV",
+                wiki: "Oshkosh L-ATV",
+                kind: "Vehículo táctico ligero protegido 4×4",
+                armor: "STANAG 4569 modular / protección balística y antiminas",
+                crew: "2 a 4–5 ocupantes",
+                speed: "110–120 km/h",
+                armament: "12,7 mm, Mk19 40 mm, Javelin/TOW o estación remota",
+                units: "U.S. Army, USMC",
+                notes: "Sustituto moderno del Humvee con mayor protección antiminas."
+              },
+              {
+                name: "Stryker (M1126 / Dragoon)",
+                wiki: "Stryker",
+                kind: "Vehículo blindado de ruedas 8×8",
+                armor: "Blindaje cerámico/compuesto + jaula/protección modular",
+                crew: "2 tripulantes + hasta 9 soldados",
+                speed: "97–100 km/h",
+                armament: "12,7 mm o cañón automático 30 mm (Dragoon)",
+                units: "U.S. Army (Brigadas Stryker)",
+                notes: "Despliegue rápido sobre ruedas con movilidad estratégica."
+              },
+              {
+                name: "M2A3 / M2A4 Bradley IFV",
+                wiki: "Bradley Fighting Vehicle",
+                kind: "Vehículo de Combate de Infantería",
+                armor: "Blindaje laminado/espaciado + reactivo (ERA)",
+                crew: "3 tripulantes + 6 soldados",
+                speed: "56–66 km/h",
+                armament: "Cañón automático 25 mm M242 + misiles TOW + 7,62 mm",
+                units: "U.S. Army",
+                notes: "Transporte protegido y combate anticarro junto a carros de combate."
+              },
+              {
+                name: "M1A2 Abrams (SEPv2 / SEPv3)",
+                wiki: "M1 Abrams",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto multicapa + refuerzos de uranio empobrecido y ERA",
+                crew: "4 tripulantes",
+                speed: "67 km/h (carretera) / ~40 km/h (campo)",
+                armament: "Cañón 120 mm M256 + .50 cal + 2× 7,62 mm",
+                units: "U.S. Army, USMC",
+                notes: "Carro de combate pesado principal con turbina multicombustible."
+              },
+              {
+                name: "M109A7 Paladin / M142 HIMARS",
+                wiki: "M142 HIMARS",
+                kind: "Artillería autopropulsada y lanzacohetes",
+                armor: "Blindaje ligero contra esquirlas y fuego de armas ligeras",
+                crew: "4 (Paladin) / 3 (HIMARS)",
+                speed: "61 km/h (Paladin) / 85 km/h (HIMARS)",
+                armament: "Obús 155 mm / Pod de cohetes guiados o ATACMS",
+                units: "Artillería del U.S. Army y USMC",
+                notes: "Apoyo de fuego de artillería a media y larga distancia."
+              },
+              {
+                name: "UH-60 Black Hawk (MH-60)",
+                wiki: "Sikorsky UH-60 Black Hawk",
+                kind: "Helicóptero utilitario / asalto",
+                armor: "Placas balísticas en cabina y zonas críticas",
+                crew: "2 pilotos + 2 jefes de tripulación + hasta 11 soldados",
+                speed: "280 km/h",
+                armament: "2× M240 / M134 Minigun / cohetes o Hellfire según variante",
+                units: "U.S. Army, Navy, Air Force",
+                notes: "Transporte táctico, asalto aéreo y evacuación médica."
+              },
+              {
+                name: "AH-64E Apache Guardian",
+                wiki: "Boeing AH-64 Apache",
+                kind: "Helicóptero de ataque",
+                armor: "Cabina blindada resistente a impactos de 23 mm",
+                crew: "2 tripulantes (piloto y artillero/copiloto)",
+                speed: "280–293 km/h",
+                armament: "Cañón automático 30 mm M230 + misiles Hellfire + cohetes Hydra",
+                units: "U.S. Army",
+                notes: "Ataque anticarro, apoyo aéreo cercano y reconocimiento armado."
+              },
+              {
+                name: "CH-47F Chinook",
+                wiki: "Boeing CH-47 Chinook",
+                kind: "Helicóptero de transporte pesado",
+                armor: "Protección balística en puestos y sistemas esenciales",
+                crew: "3 tripulantes + hasta 33–55 soldados (según configuración)",
+                speed: "280–315 km/h",
+                armament: "Ametralladoras laterales 7,62 mm / M240",
+                units: "U.S. Army",
+                notes: "Transporte pesado de tropas, artillería y carga."
+              },
+              {
+                name: "F-16 Fighting Falcon / F-15E Strike Eagle",
+                wiki: "General Dynamics F-16 Fighting Falcon",
+                kind: "Avión de caza y ataque",
+                armor: "Célula aeronáutica de combate",
+                crew: "1 (F-16) / 2 (F-15E)",
+                speed: "Mach 2+ (~2.120–2.650 km/h)",
+                armament: "Cañón 20 mm M61A1 + misiles aire-aire y munición guiada",
+                units: "U.S. Air Force",
+                notes: "Superioridad aérea, interdicción y ataque de precisión."
+              },
+              {
+                name: "F/A-18E/F Super Hornet / F-35 Lightning II",
+                wiki: "Lockheed Martin F-35 Lightning II",
+                kind: "Caza polivalente / 5.ª generación",
+                armor: "Célula furtiva / aeronáutica de combate",
+                crew: "1 piloto",
+                speed: "Mach 1,6–1,8 (~1.915–1.960 km/h)",
+                armament: "Cañón interno (20 mm / 25 mm en A) + misiles y bombas guiadas",
+                units: "U.S. Navy, USAF, USMC",
+                notes: "Operaciones embarcadas, furtividad, sensores y ataque multipropósito."
+              },
+              {
+                name: "Destructor Clase Arleigh Burke / Portaaviones Clase Gerald R. Ford",
+                wiki: "Arleigh Burke-class destroyer",
+                kind: "Buques de guerra de superficie",
+                armor: "Estructura naval militar con blindaje de zonas vitales y defensa antimisil",
+                crew: "~300 (Burke) / ~4.500–5.000+ (Portaaviones)",
+                speed: "30+ nudos",
+                armament: "VLS (misiles antiaéreos/ataque/Tomahawk), cañones navales, CIWS / grupo aéreo",
+                units: "U.S. Navy",
+                notes: "Proyección de poder naval, defensa aérea y operaciones aeronavales."
+              }
+            ]
+          }
+        }
+      },
+      {
         id: "esp",
         name: "España",
-        flag: "🇪🇸",
+        code: "ES",
         region: "Europa",
         branches: {
           police: {
@@ -653,6 +1264,7 @@
             weapons: [
               {
                 name: "HK USP Compact",
+                wiki: "Heckler & Koch USP",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "13 cartuchos",
@@ -664,6 +1276,7 @@
               },
               {
                 name: "Glock 17 / Glock 19",
+                wiki: "Glock",
                 kind: "Pistola de intervención",
                 ammo: "9×19 mm Parabellum",
                 mag: "17 / 15 cartuchos",
@@ -675,6 +1288,7 @@
               },
               {
                 name: "Heckler & Koch MP5 (A5 / SD / K)",
+                wiki: "Heckler & Koch MP5",
                 kind: "Subfusil",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 / 30 cartuchos",
@@ -686,6 +1300,7 @@
               },
               {
                 name: "Heckler & Koch UMP9 / UMP45",
+                wiki: "Heckler & Koch UMP",
                 kind: "Subfusil",
                 ammo: "9×19 mm / .45 ACP",
                 mag: "25 / 30 cartuchos",
@@ -697,6 +1312,7 @@
               },
               {
                 name: "Heckler & Koch G36K / G36C",
+                wiki: "Heckler & Koch G36",
                 kind: "Fusil de asalto / Carabina",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -708,6 +1324,7 @@
               },
               {
                 name: "FN SCAR-L / HK416",
+                wiki: "FN SCAR",
                 kind: "Fusil de asalto",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -719,6 +1336,7 @@
               },
               {
                 name: "Benelli M3 / Fabarm SDASS",
+                wiki: "Benelli M3",
                 kind: "Escopeta táctica",
                 ammo: "Calibre 12/70 (posta, bala o antidisturbios)",
                 mag: "5–7 cartuchos",
@@ -730,6 +1348,7 @@
               },
               {
                 name: "Accuracy International AW / Blaser R93 Tactical",
+                wiki: "Accuracy International Arctic Warfare",
                 kind: "Rifle de precisión",
                 ammo: "7,62×51 mm OTAN / .308 Win",
                 mag: "5–10 cartuchos",
@@ -738,22 +1357,12 @@
                 weight: "5,5–6,8 kg",
                 units: "GEO, UEI, tiradores de precisión policiales",
                 notes: "Alta precisión para francotiradores policiales y antiterrorismo."
-              },
-              {
-                name: "Lanzapelotas / Lanzadores antidisturbios 40 mm",
-                kind: "Lanzador / Material de control",
-                ammo: "40×46 mm / proyectiles de espuma o pelotas",
-                mag: "Monotiro / tambor",
-                rpm: "Manual",
-                range: "50–120 m",
-                weight: "2,2–3,4 kg",
-                units: "UIP, GRS, unidades antidisturbios",
-                notes: "Control de masas y dispersión sin munición letal."
               }
             ],
             vehicles: [
               {
                 name: "Vehículo Radiopatrulla (Seat León / Toyota Corolla / Dacia Duster Z)",
+                wiki: "SEAT León",
                 kind: "Patrulla policial",
                 armor: "Sin blindaje / protección básica de serie",
                 crew: "2 a 5 ocupantes",
@@ -764,6 +1373,7 @@
               },
               {
                 name: "Furgón de Intervención (Mercedes Sprinter / VW Crafter UIP-GRS)",
+                wiki: "Mercedes-Benz Sprinter",
                 kind: "Furgón policial",
                 armor: "Refuerzo de lunas / protección anti-impacto o balística según lote",
                 crew: "6 a 9 agentes con equipo",
@@ -774,6 +1384,7 @@
               },
               {
                 name: "URO VAMTAC ST5 / Vehículo Táctico Policial",
+                wiki: "URO VAMTAC",
                 kind: "Todoterreno táctico blindado",
                 armor: "STANAG 4569 (protección balística y antiminas)",
                 crew: "2 tripulantes + 4–6 agentes",
@@ -784,6 +1395,7 @@
               },
               {
                 name: "Airbus H135 / H145 Policial",
+                wiki: "Eurocopter EC135",
                 kind: "Helicóptero policial",
                 armor: "Célula aeronáutica ligera (sin blindaje pesado)",
                 crew: "2 pilotos + 2–4 agentes/observadores",
@@ -793,7 +1405,8 @@
                 notes: "Vigilancia, rescate, búsqueda y apoyo aéreo."
               },
               {
-                name: "Patrullera del Servicio Marítimo (Rodman / embarcaciones de interdicción)",
+                name: "Patrullera del Servicio Marítimo (Rodman)",
+                wiki: "Servicio Marítimo de la Guardia Civil",
                 kind: "Embarcación policial",
                 armor: "Casco naval reforzado / fibra o aluminio",
                 crew: "4 a 10 tripulantes",
@@ -810,6 +1423,7 @@
             weapons: [
               {
                 name: "Heckler & Koch USP / Glock 17",
+                wiki: "Heckler & Koch USP",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "15–17 cartuchos",
@@ -821,6 +1435,7 @@
               },
               {
                 name: "Heckler & Koch G36E / G36KE",
+                wiki: "Heckler & Koch G36",
                 kind: "Fusil de asalto estándar",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -832,6 +1447,7 @@
               },
               {
                 name: "FN SCAR-L / FN SCAR-H",
+                wiki: "FN SCAR",
                 kind: "Fusil de asalto / Combate",
                 ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
                 mag: "30 / 20 cartuchos",
@@ -843,6 +1459,7 @@
               },
               {
                 name: "FN Minimi (MG4 / Minimi 5.56 y 7.62)",
+                wiki: "FN Minimi",
                 kind: "Ametralladora ligera",
                 ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
                 mag: "Cinta 100–200 / cargador",
@@ -853,7 +1470,8 @@
                 notes: "Fuego de apoyo continuo a nivel de pelotón y sección."
               },
               {
-                name: "Rheinmetall MG3 / MG42 derivada",
+                name: "Rheinmetall MG3",
+                wiki: "Rheinmetall MG 3",
                 kind: "Ametralladora media",
                 ammo: "7,62×51 mm OTAN",
                 mag: "Cinta de eslabón",
@@ -865,6 +1483,7 @@
               },
               {
                 name: "Browning M2HB QCB",
+                wiki: "M2 Browning",
                 kind: "Ametralladora pesada",
                 ammo: "12,7×99 mm (.50 BMG)",
                 mag: "Cinta metálica",
@@ -875,7 +1494,8 @@
                 notes: "Fuego pesado contra vehículos ligeros, fortificaciones y blancos a distancia."
               },
               {
-                name: "Accuracy International AXMC / Barret M95",
+                name: "Accuracy International AXMC / Barrett M95",
+                wiki: "Barrett M95",
                 kind: "Rifle de precisión / Antimaterial",
                 ammo: ".338 Lapua Magnum / 12,7×99 mm",
                 mag: "5–10 cartuchos",
@@ -887,6 +1507,7 @@
               },
               {
                 name: "Instalaza C90 / Alcotán-100",
+                wiki: "Instalaza C90",
                 kind: "Lanzacohetes / Anticarro",
                 ammo: "Cohete 90 mm / 100 mm",
                 mag: "Descartable / reutilizable",
@@ -900,7 +1521,8 @@
             vehicles: [
               {
                 name: "URO VAMTAC ST5",
-                kind: "Vehículo táctico 4x4",
+                wiki: "URO VAMTAC",
+                kind: "Vehículo táctico 4×4",
                 armor: "STANAG 4569 (balística y antiminas modular)",
                 crew: "2 tripulantes + 4–6 soldados",
                 speed: "135 km/h",
@@ -910,6 +1532,7 @@
               },
               {
                 name: "VCR 8×8 Dragón",
+                wiki: "Mowag Piranha V",
                 kind: "Vehículo de Combate sobre Ruedas (VCI)",
                 armor: "STANAG 4569 modular avanzado + sistemas activos/pasivos",
                 crew: "3 tripulantes + hasta 8 fusileros",
@@ -920,6 +1543,7 @@
               },
               {
                 name: "VCI/VBM Pizarro",
+                wiki: "ASCOD",
                 kind: "Vehículo de Combate de Infantería (orugas)",
                 armor: "Blindaje compuesto/modular con protección balística y antiminas",
                 crew: "3 tripulantes + 8 soldados",
@@ -930,6 +1554,7 @@
               },
               {
                 name: "Leopardo 2E",
+                wiki: "Leopard 2E",
                 kind: "Carro de combate principal (MBT)",
                 armor: "Blindaje compuesto multicapa avanzado + cuña frontal",
                 crew: "4 tripulantes (comandante, artillero, cargador, conductor)",
@@ -940,6 +1565,7 @@
               },
               {
                 name: "NH90 (TTH / GSPA)",
+                wiki: "NHIndustries NH90",
                 kind: "Helicóptero de transporte táctico",
                 armor: "Protección balística en puestos de pilotaje y sistemas críticos",
                 crew: "2 pilotos + hasta 16–20 soldados equipados",
@@ -950,6 +1576,7 @@
               },
               {
                 name: "Eurofighter Typhoon (C.16)",
+                wiki: "Eurofighter Typhoon",
                 kind: "Avión de caza polivalente",
                 armor: "Célula aeronáutica de combate (sin blindaje de tanque)",
                 crew: "1 piloto (biplaza de instrucción)",
@@ -960,6 +1587,7 @@
               },
               {
                 name: "Fragata Clase F-100 (Álvaro de Bazán)",
+                wiki: "Álvaro de Bazán-class frigate",
                 kind: "Buque de guerra / Fragata AAW",
                 armor: "Estructura naval militar con compartimentación y sistemas de defensa",
                 crew: "~200–250 tripulantes",
@@ -973,213 +1601,9 @@
         }
       },
       {
-        id: "usa",
-        name: "Estados Unidos",
-        flag: "🇺🇸",
-        region: "Norteamérica",
-        branches: {
-          police: {
-            label: "Policía / Fuerzas de Seguridad",
-            units: ["Local / Metro PD", "SWAT / Tactical", "FBI / Federal"],
-            weapons: [
-              {
-                name: "Glock 17 / Glock 19 / Sig Sauer P320",
-                kind: "Pistola reglamentaria",
-                ammo: "9×19 mm Parabellum",
-                mag: "15–17 cartuchos",
-                rpm: "Semiautomática",
-                range: "50 m",
-                weight: "0,62–0,83 kg",
-                units: "Departamentos de policía municipales y estatales",
-                notes: "Pistola estándar de patrulla y servicio."
-              },
-              {
-                name: "HK MP5 / CZ Scorpion EVO 3",
-                kind: "Subfusil",
-                ammo: "9×19 mm Parabellum",
-                mag: "20–30 cartuchos",
-                rpm: "~800–1.150 dpm",
-                range: "100–200 m",
-                weight: "2,3–2,8 kg",
-                units: "SWAT y unidades tácticas policiales",
-                notes: "Entrada en inmuebles y operaciones de rescate."
-              },
-              {
-                name: "Carabina M4 / AR-15 policial (Daniel Defense / Colt / HK416)",
-                kind: "Carabina / Fusil táctico",
-                ammo: "5,56×45 mm OTAN (.223 Rem)",
-                mag: "30 cartuchos",
-                rpm: "~700–950 dpm",
-                range: "300–500 m",
-                weight: "2,7–3,4 kg",
-                units: "SWAT y patrullas equipadas con fusil",
-                notes: "Mayor alcance y capacidad de penetración frente a chalecos/barreras."
-              },
-              {
-                name: "Remington 870 / Benelli M4",
-                kind: "Escopeta táctica",
-                ammo: "Calibre 12",
-                mag: "5–7 cartuchos",
-                rpm: "Corredera / Semiautomática",
-                range: "35–45 m",
-                weight: "3,2–3,8 kg",
-                units: "Patrulla y SWAT",
-                notes: "Apertura de accesos y respuesta a corta distancia."
-              }
-            ],
-            vehicles: [
-              {
-                name: "Ford Police Interceptor Utility (Explorer)",
-                kind: "Patrulla / SUV policial",
-                armor: "Puertas delanteras con protección balística nivel IIIA (según paquete)",
-                crew: "2 a 5 ocupantes",
-                speed: "210–240 km/h",
-                armament: "Dotación policial de servicio",
-                units: "Policías locales, Sheriff, patrullas estatales",
-                notes: "SUV patrullero más extendido en EE. UU."
-              },
-              {
-                name: "Lenco BearCat",
-                kind: "Vehículo blindado SWAT",
-                armor: "Blindaje balístico de acero de alta dureza y vidrio multicapa",
-                crew: "2 tripulantes + 8–10 operadores SWAT",
-                speed: "110–120 km/h",
-                armament: "Escotillas tácticas / sin cañón pesado",
-                units: "Equipos SWAT y unidades tácticas",
-                notes: "Transporte protegido en incidentes de alto riesgo."
-              }
-            ]
-          },
-          army: {
-            label: "Ejército / Fuerzas Armadas",
-            units: ["U.S. Army", "U.S. Marine Corps", "U.S. Navy / Air Force", "SOCOM"],
-            weapons: [
-              {
-                name: "Sig Sauer M17 / M18 (P320)",
-                kind: "Pistola reglamentaria",
-                ammo: "9×19 mm Parabellum",
-                mag: "17 / 21 cartuchos",
-                rpm: "Semiautomática",
-                range: "50 m",
-                weight: "0,73–0,83 kg",
-                units: "U.S. Army, Marines, Air Force, Navy",
-                notes: "Sistema modular de pistola de las fuerzas estadounidenses."
-              },
-              {
-                name: "Carabina M4 / M4A1",
-                kind: "Carabina de asalto",
-                ammo: "5,56×45 mm OTAN",
-                mag: "30 cartuchos",
-                rpm: "~700–950 dpm",
-                range: "500 m (puntual) / 600 m (área)",
-                weight: "2,88–3,1 kg",
-                units: "U.S. Army, USMC y ramas aliadas",
-                notes: "Carabina principal de infantería durante décadas."
-              },
-              {
-                name: "Sig Sauer XM7 (MCAR / NGSW)",
-                kind: "Fusil de combate",
-                ammo: "6,8×51 mm (.277 Fury)",
-                mag: "20 cartuchos",
-                rpm: "~800 dpm",
-                range: "600+ m",
-                weight: "3,8 kg (sin óptica)",
-                units: "Unidades de combate seleccionadas del U.S. Army",
-                notes: "Mayor energía y alcance frente a blindaje individual moderno."
-              },
-              {
-                name: "M249 SAW / M240B",
-                kind: "Ametralladora ligera y media",
-                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
-                mag: "Cinta 100–200 cartuchos",
-                rpm: "~750 (M249) / ~650–950 (M240B)",
-                range: "600–1.100 m",
-                weight: "7,5 kg / 12,5 kg",
-                units: "Infantería, blindados y apoyo",
-                notes: "Apoyo de fuego sostenido de pelotón y vehículo."
-              },
-              {
-                name: "M2A1 Browning",
-                kind: "Ametralladora pesada",
-                ammo: "12,7×99 mm (.50 BMG)",
-                mag: "Cinta metálica",
-                rpm: "~450–600 dpm",
-                range: "1.500–1.830 m",
-                weight: "38,2 kg",
-                units: "Todas las ramas de las FF. AA. de EE. UU.",
-                notes: "Ametralladora pesada icónica de apoyo y montaje vehicular."
-              },
-              {
-                name: "FGM-148 Javelin",
-                kind: "Sistema anticarro guiado",
-                ammo: "Misil 127 mm carga hueca tándem",
-                mag: "1 tubo lanzador",
-                rpm: "Disparo y olvido (fire-and-forget)",
-                range: "2.500–4.000 m",
-                weight: "22,3 kg (unidad completa)",
-                units: "U.S. Army, USMC",
-                notes: "Ataque superior contra carros de combate y blindados."
-              }
-            ],
-            vehicles: [
-              {
-                name: "HMMWV / Oshkosh JLTV",
-                kind: "Vehículo táctico ligero 4x4",
-                armor: "STANAG 4569 modular / blindaje balístico y antiminas",
-                crew: "2 a 4–5 ocupantes",
-                speed: "105–120 km/h",
-                armament: "12,7 mm, Mk19 40 mm, TOW o estación remota",
-                units: "U.S. Army, USMC",
-                notes: "Reemplazo progresivo del Humvee en misiones de alta amenaza."
-              },
-              {
-                name: "M2 Bradley IFV",
-                kind: "Vehículo de Combate de Infantería",
-                armor: "Blindaje laminado/espaciado + reactivo (ERA) según versión",
-                crew: "3 tripulantes + 6 soldados",
-                speed: "56–66 km/h",
-                armament: "Cañón automático 25 mm M242 + misiles TOW + 7,62 mm",
-                units: "U.S. Army",
-                notes: "Transporte protegido y apoyo anticarro de infantería."
-              },
-              {
-                name: "M1A2 Abrams (SEPv3)",
-                kind: "Carro de combate principal (MBT)",
-                armor: "Blindaje compuesto Chobham/uranio empobrecido + ERA opcional",
-                crew: "4 tripulantes",
-                speed: "67 km/h (carretera) / ~40 km/h (campo)",
-                armament: "Cañón 120 mm M256 + .50 cal + 2× 7,62 mm",
-                units: "U.S. Army, USMC",
-                notes: "Carro de combate pesado con turbina multicombustible."
-              },
-              {
-                name: "UH-60 Black Hawk",
-                kind: "Helicóptero utilitario / asalto",
-                armor: "Placas balísticas en cabina y zonas críticas",
-                crew: "2 pilotos + 2 jefes de tripulación + hasta 11 soldados",
-                speed: "280 km/h",
-                armament: "2× ametralladoras M240 / M134 Minigun",
-                units: "U.S. Army, Navy, Air Force",
-                notes: "Asalto aéreo, transporte táctico y evacuación médica."
-              },
-              {
-                name: "F/A-18E/F Super Hornet",
-                kind: "Caza polivalente embarcado",
-                armor: "Célula aeronáutica de combate naval",
-                crew: "1 (E) / 2 (F)",
-                speed: "Mach 1,8 (~1.915 km/h)",
-                armament: "Cañón 20 mm M61A2 + misiles y bombas guiadas",
-                units: "U.S. Navy",
-                notes: "Operaciones desde portaaviones en superioridad aérea y ataque."
-              }
-            ]
-          }
-        }
-      },
-      {
         id: "ger",
         name: "Alemania",
-        flag: "🇩🇪",
+        code: "DE",
         region: "Europa",
         branches: {
           police: {
@@ -1188,6 +1612,7 @@
             weapons: [
               {
                 name: "HK SFP9 / HK P30 / HK P2000",
+                wiki: "Heckler & Koch VP9",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 cartuchos",
@@ -1199,6 +1624,7 @@
               },
               {
                 name: "HK MP5A3 / HK MP5K",
+                wiki: "Heckler & Koch MP5",
                 kind: "Subfusil",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 / 30 cartuchos",
@@ -1210,6 +1636,7 @@
               },
               {
                 name: "HK G36 / HK416 / HK417",
+                wiki: "Heckler & Koch HK416",
                 kind: "Fusil de asalto / Precisión táctica",
                 ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
                 mag: "30 / 20 cartuchos",
@@ -1218,11 +1645,24 @@
                 weight: "3,4–4,4 kg",
                 units: "GSG 9, SEK, unidades especiales",
                 notes: "Alta precisión y fiabilidad en misiones tácticas."
+              },
+              {
+                name: "Accuracy International / Sako TRG",
+                wiki: "Sako TRG",
+                kind: "Rifle de precisión",
+                ammo: ".308 Win / .338 Lapua Magnum",
+                mag: "5–10 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "800–1.200 m",
+                weight: "5,2–6,8 kg",
+                units: "SEK, GSG 9",
+                notes: "Tiradores de precisión en operaciones de alto riesgo."
               }
             ],
             vehicles: [
               {
                 name: "Vehículo patrulla policial (VW Passat / BMW Serie 3 / Mercedes Vito)",
+                wiki: "Polizei",
                 kind: "Patrulla y furgón policial",
                 armor: "Patrulla estándar / furgones especiales con protección reforzada",
                 crew: "2 a 9 ocupantes",
@@ -1233,6 +1673,7 @@
               },
               {
                 name: "Rheinmetall Survivor R / ATF Dingo policial",
+                wiki: "Rheinmetall MAN Military Vehicles Survivor R",
                 kind: "Blindado de intervención",
                 armor: "Blindaje balístico y antiminas de alta resistencia",
                 crew: "2 tripulantes + 6–8 agentes",
@@ -1240,6 +1681,17 @@
                 armament: "Sin armamento ofensivo pesado (uso policial)",
                 units: "SEK / GSG 9 / Bundespolizei",
                 notes: "Intervención en situaciones críticas y de alto riesgo."
+              },
+              {
+                name: "Helicóptero policial (Airbus H135 / H145)",
+                wiki: "Eurocopter EC145",
+                kind: "Helicóptero policial",
+                armor: "Célula aeronáutica ligera",
+                crew: "2 pilotos + 2–3 agentes",
+                speed: "240–260 km/h",
+                armament: "Sin armamento ofensivo (sensores / grúa / foco)",
+                units: "Polizeifliegerstaffeln / Bundespolizei",
+                notes: "Vigilancia, rescate y apoyo táctico aéreo."
               }
             ]
           },
@@ -1249,6 +1701,7 @@
             weapons: [
               {
                 name: "HK P8 (USP) / HK SFP9",
+                wiki: "Heckler & Koch USP",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 cartuchos",
@@ -1260,6 +1713,7 @@
               },
               {
                 name: "HK G36 / HK416 A7 (G95A1)",
+                wiki: "Heckler & Koch G36",
                 kind: "Fusil de asalto",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1270,7 +1724,20 @@
                 notes: "G36 en servicio y HK416/G95 en incorporación progresiva."
               },
               {
+                name: "HK G28 / HK417",
+                wiki: "Heckler & Koch HK417",
+                kind: "Fusil de tirador designado (DMR)",
+                ammo: "7,62×51 mm OTAN",
+                mag: "10 / 20 cartuchos",
+                rpm: "Semiautomático",
+                range: "600–800 m",
+                weight: "~5,8 kg (equipado)",
+                units: "Heer, KSK",
+                notes: "Precisión semiautomática a media y larga distancia."
+              },
+              {
                 name: "MG4 / MG5 (HK121)",
+                wiki: "Heckler & Koch MG5",
                 kind: "Ametralladora ligera y media",
                 ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
                 mag: "Cinta 100–200 cartuchos",
@@ -1281,7 +1748,20 @@
                 notes: "Apoyo de fuego moderno de infantería y vehículos."
               },
               {
+                name: "Browning M2",
+                wiki: "M2 Browning",
+                kind: "Ametralladora pesada",
+                ammo: "12,7×99 mm (.50 BMG)",
+                mag: "Cinta metálica",
+                rpm: "~450–600 dpm",
+                range: "1.500–1.800 m",
+                weight: "38 kg",
+                units: "Heer, Marine",
+                notes: "Apoyo pesado en vehículos y puestos defensivos."
+              },
+              {
                 name: "Panzerfaust 3",
+                wiki: "Panzerfaust 3",
                 kind: "Lanzacohetes anticarro",
                 ammo: "Ojiva 110 mm HEAT / antiblindaje",
                 mag: "Reutilizable con cartuchos desechables",
@@ -1295,6 +1775,7 @@
             vehicles: [
               {
                 name: "GTK Boxer",
+                wiki: "Boxer (armoured fighting vehicle)",
                 kind: "Vehículo blindado de ruedas 8×8",
                 armor: "Módulos AMAP / STANAG 4569 de altísimo nivel balístico y antiminas",
                 crew: "3 tripulantes + hasta 8 soldados",
@@ -1305,6 +1786,7 @@
               },
               {
                 name: "SPz Puma",
+                wiki: "Puma (German infantry fighting vehicle)",
                 kind: "Vehículo de Combate de Infantería",
                 armor: "Blindaje modular avanzado + sistemas de autoprotección",
                 crew: "3 tripulantes + 6 granaderos",
@@ -1315,6 +1797,7 @@
               },
               {
                 name: "Leopard 2A6 / 2A7V",
+                wiki: "Leopard 2",
                 kind: "Carro de combate principal (MBT)",
                 armor: "Blindaje compuesto multicapa + refuerzos en casco y torre",
                 crew: "4 tripulantes",
@@ -1322,6 +1805,28 @@
                 armament: "Cañón 120 mm L/55 + ametralladoras 7,62 mm MG3/MG5",
                 units: "Heer",
                 notes: "Referente europeo de carro de combate principal."
+              },
+              {
+                name: "PzH 2000",
+                wiki: "Panzerhaubitze 2000",
+                kind: "Obús autopropulsado",
+                armor: "Acero balístico y blindaje adicional contra esquirlas/submuniciones",
+                crew: "5 tripulantes",
+                speed: "60–67 km/h",
+                armament: "Obús 155 mm L/52 + ametralladora 7,62 mm",
+                units: "Heer",
+                notes: "Artillería autopropulsada de alta cadencia y alcance."
+              },
+              {
+                name: "Eurofighter Typhoon / NH90",
+                wiki: "Eurofighter Typhoon",
+                kind: "Helicóptero y caza polivalente",
+                armor: "Protección aeronáutica militar",
+                crew: "2–4 (NH90) / 1 piloto (Typhoon)",
+                speed: "290 km/h / Mach 2",
+                armament: "Ametralladoras (NH90) / Cañón 27 mm + misiles (Typhoon)",
+                units: "Heer, Luftwaffe",
+                notes: "Transporte aéreo táctico y defensa/superioridad aérea."
               }
             ]
           }
@@ -1330,7 +1835,7 @@
       {
         id: "fra",
         name: "Francia",
-        flag: "🇫🇷",
+        code: "FR",
         region: "Europa",
         branches: {
           police: {
@@ -1339,6 +1844,7 @@
             weapons: [
               {
                 name: "Sig Sauer SP 2022 / Glock 17",
+                wiki: "SIG Pro",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 / 17 cartuchos",
@@ -1350,6 +1856,7 @@
               },
               {
                 name: "HK MP5 / HK UMP",
+                wiki: "Heckler & Koch MP5",
                 kind: "Subfusil",
                 ammo: "9×19 mm Parabellum",
                 mag: "25–30 cartuchos",
@@ -1361,6 +1868,7 @@
               },
               {
                 name: "HK G36 / HK416",
+                wiki: "Heckler & Koch HK416",
                 kind: "Fusil de asalto",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1369,11 +1877,24 @@
                 weight: "3,4–3,7 kg",
                 units: "GIGN, RAID, BRI",
                 notes: "Operaciones antiterroristas y de alto riesgo."
+              },
+              {
+                name: "PGM Hécate II / Sako TRG",
+                wiki: "PGM Hécate II",
+                kind: "Rifle de precisión / antimaterial",
+                ammo: ".338 Lapua Magnum / 12,7×99 mm",
+                mag: "5–7 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "1.000–1.800 m",
+                weight: "6,5–13,8 kg",
+                units: "GIGN, RAID, BRI",
+                notes: "Precisión a larga distancia en unidades especiales."
               }
             ],
             vehicles: [
               {
                 name: "Peugeot 5008 / Renault Mégane / Ford Focus policial",
+                wiki: "National Police (France)",
                 kind: "Patrulla de seguridad / carretera",
                 armor: "Patrulla estándar",
                 crew: "2 a 5 ocupantes",
@@ -1384,6 +1905,7 @@
               },
               {
                 name: "Centigon / blindados de intervención policial",
+                wiki: "National Gendarmerie",
                 kind: "Vehículo blindado táctico",
                 armor: "Blindaje balístico de protección de tripulación",
                 crew: "2 tripulantes + 6–8 agentes",
@@ -1391,6 +1913,17 @@
                 armament: "Uso táctico / sin cañón pesado",
                 units: "RAID, BRI, GIGN",
                 notes: "Despliegue protegido en intervenciones críticas."
+              },
+              {
+                name: "Helicóptero Gendarmerie / Police (Airbus H135 / H145)",
+                wiki: "Eurocopter EC135",
+                kind: "Helicóptero policial",
+                armor: "Célula aeronáutica ligera",
+                crew: "2 pilotos + 2–3 agentes",
+                speed: "240–260 km/h",
+                armament: "Sin armamento ofensivo (sensores / rescate)",
+                units: "Forces aériennes de la Gendarmerie / Police",
+                notes: "Rescate, vigilancia y apoyo aéreo."
               }
             ]
           },
@@ -1400,6 +1933,7 @@
             weapons: [
               {
                 name: "Glock 17 Gen 4 / PAMAS G1",
+                wiki: "Glock",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "15 / 17 cartuchos",
@@ -1411,6 +1945,7 @@
               },
               {
                 name: "Heckler & Koch HK416F",
+                wiki: "Heckler & Koch HK416",
                 kind: "Fusil de asalto estándar",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1422,6 +1957,7 @@
               },
               {
                 name: "FN Minimi / FN MAG 58",
+                wiki: "FN MAG",
                 kind: "Ametralladora ligera y media",
                 ammo: "5,56×45 mm / 7,62×51 mm OTAN",
                 mag: "Cinta 100–200 cartuchos",
@@ -1430,11 +1966,24 @@
                 weight: "6,8–11,8 kg",
                 units: "Armée de Terre",
                 notes: "Apoyo de fuego de infantería y vehículos."
+              },
+              {
+                name: "Misil Akeron MP (MMP) / Browning M2",
+                wiki: "Akeron MP",
+                kind: "Misil anticarro y ametralladora pesada",
+                ammo: "Misil guiado 5.ª gen. / 12,7×99 mm",
+                mag: "Puesto de disparo / cinta",
+                rpm: "Tiro único / ~450–600 dpm",
+                range: "Hasta 4.000–5.000 m / 1.500 m",
+                weight: "~15 kg / 38 kg",
+                units: "Armée de Terre",
+                notes: "Precisión antiblindaje/anti-infraestructura y apoyo pesado."
               }
             ],
             vehicles: [
               {
                 name: "VBMR Griffon",
+                wiki: "VBMR Griffon",
                 kind: "Vehículo blindado multirrol 6×6",
                 armor: "STANAG 4569 modular avanzado",
                 crew: "3 tripulantes + 8 soldados",
@@ -1445,6 +1994,7 @@
               },
               {
                 name: "EBRC Jaguar",
+                wiki: "EBRC Jaguar",
                 kind: "Vehículo blindado de reconocimiento y combate 6×6",
                 armor: "STANAG 4569 con blindaje modular",
                 crew: "3 tripulantes",
@@ -1455,6 +2005,7 @@
               },
               {
                 name: "AMX Leclerc",
+                wiki: "Leclerc tank",
                 kind: "Carro de combate principal (MBT)",
                 armor: "Blindaje modular compuesto y reactivo",
                 crew: "3 tripulantes (con cargador automático)",
@@ -1462,6 +2013,28 @@
                 armament: "Cañón 120 mm CN120-26 + 12,7 mm coaxial + 7,62 mm",
                 units: "Armée de Terre",
                 notes: "Carro de combate de 3 tripulantes con cargador automático."
+              },
+              {
+                name: "Dassault Rafale (B/C/M)",
+                wiki: "Dassault Rafale",
+                kind: "Caza polivalente",
+                armor: "Célula aeronáutica de combate",
+                crew: "1–2 pilotos",
+                speed: "Mach 1,8 (~1.912 km/h)",
+                armament: "Cañón 30 mm GIAT 30 + misiles Meteor, MICA, SCALP y bombas guiadas",
+                units: "Armée de l'Air, Marine Nationale",
+                notes: "Combate aéreo multirol y operaciones embarcadas en portaaviones."
+              },
+              {
+                name: "Fragata FREMM (Clase Aquitaine)",
+                wiki: "FREMM multipurpose frigate",
+                kind: "Fragata multipropósito",
+                armor: "Estructura naval militar con compartimentación",
+                crew: "~108 tripulantes",
+                speed: "27 nudos",
+                armament: "Misiles Aster, Exocet, MdCN, cañón 76 mm y torpedos MU90",
+                units: "Marine Nationale",
+                notes: "Guerra antisubmarina, antiaérea y ataque a tierra."
               }
             ]
           }
@@ -1470,7 +2043,7 @@
       {
         id: "gbr",
         name: "Reino Unido",
-        flag: "🇬🇧",
+        code: "GB",
         region: "Europa",
         branches: {
           police: {
@@ -1479,6 +2052,7 @@
             weapons: [
               {
                 name: "Glock 17 / Glock 19",
+                wiki: "Glock",
                 kind: "Pistola de oficiales armados",
                 ammo: "9×19 mm Parabellum",
                 mag: "17 / 15 cartuchos",
@@ -1490,6 +2064,7 @@
               },
               {
                 name: "Heckler & Koch MP5",
+                wiki: "Heckler & Koch MP5",
                 kind: "Subfusil",
                 ammo: "9×19 mm Parabellum",
                 mag: "30 cartuchos",
@@ -1501,6 +2076,7 @@
               },
               {
                 name: "Sig Sauer MCX / HK416",
+                wiki: "SIG MCX",
                 kind: "Carabina táctica",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1509,11 +2085,24 @@
                 weight: "2,8–3,5 kg",
                 units: "CTSFO / Specialist Firearms",
                 notes: "Carabina táctica de respuesta a amenazas graves."
+              },
+              {
+                name: "Accuracy International AX / AW",
+                wiki: "Accuracy International Arctic Warfare",
+                kind: "Rifle de precisión",
+                ammo: ".308 Win / .338 Lapua Magnum",
+                mag: "5–10 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "800–1.200 m",
+                weight: "5,5–6,8 kg",
+                units: "CTSFO / tiradores policiales",
+                notes: "Alta precisión en intervenciones antiterroristas."
               }
             ],
             vehicles: [
               {
                 name: "BMW X5 / Volvo V90 / Skoda Octavia policial",
+                wiki: "Armed response vehicle",
                 kind: "Patrulla y respuesta rápida (ARV)",
                 armor: "Patrulla estándar / versiones ARV con protección balística",
                 crew: "2 a 5 ocupantes",
@@ -1521,6 +2110,17 @@
                 armament: "Armamento de respuesta armada en ARV",
                 units: "Police forces UK",
                 notes: "Respuesta rápida y patrulla."
+              },
+              {
+                name: "Blindado táctico policial (Jankel / Supacat CTSFO)",
+                wiki: "Counter Terrorist Specialist Firearms Officer",
+                kind: "Vehículo blindado táctico",
+                armor: "Blindaje balístico de protección",
+                crew: "2 tripulantes + 6–8 agentes",
+                speed: "100+ km/h",
+                armament: "Uso táctico policial",
+                units: "CTSFO / unidades especiales",
+                notes: "Apoyo protegido en amenazas de alto nivel."
               }
             ]
           },
@@ -1530,6 +2130,7 @@
             weapons: [
               {
                 name: "Glock 17 (L131A1)",
+                wiki: "Glock",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "17 cartuchos",
@@ -1541,6 +2142,7 @@
               },
               {
                 name: "SA80 A2 / A3 (L85A2 / L85A3)",
+                wiki: "SA80",
                 kind: "Fusil de asalto bullpup",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1552,6 +2154,7 @@
               },
               {
                 name: "L7A2 GPMG (FN MAG)",
+                wiki: "FN MAG",
                 kind: "Ametralladora de propósito general",
                 ammo: "7,62×51 mm OTAN",
                 mag: "Cinta 100–200 cartuchos",
@@ -1560,11 +2163,24 @@
                 weight: "10,9 kg",
                 units: "British Army",
                 notes: "Apoyo de fuego de infantería y vehículos."
+              },
+              {
+                name: "L115A3 (Accuracy International AWM)",
+                wiki: "Accuracy International AWM",
+                kind: "Rifle de francotirador de largo alcance",
+                ammo: ".338 Lapua Magnum",
+                mag: "5 cartuchos",
+                rpm: "Cerrojo manual",
+                range: "1.200–1.500+ m",
+                weight: "~6,8 kg",
+                units: "British Army, Royal Marines",
+                notes: "Precisión a larga distancia en infantería y reconocimiento."
               }
             ],
             vehicles: [
               {
                 name: "Foxhound (Ocelot)",
+                wiki: "Ocelot (vehicle)",
                 kind: "Vehículo protegido de patrulla 4×4",
                 armor: "Casco en V y protección modular balística/antiminas",
                 crew: "2 tripulantes + 4 soldados",
@@ -1575,6 +2191,7 @@
               },
               {
                 name: "Challenger 2 / Challenger 3",
+                wiki: "Challenger 2",
                 kind: "Carro de combate principal (MBT)",
                 armor: "Blindaje compuesto Dorchester de segunda/tercera generación",
                 crew: "4 tripulantes",
@@ -1582,6 +2199,17 @@
                 armament: "Cañón estriado 120 mm L30A1 (o 120 mm ánima lisa en Ch3) + 7,62 mm",
                 units: "British Army",
                 notes: "Carro de combate pesado británico."
+              },
+              {
+                name: "Destructor Type 45 (Clase Daring)",
+                wiki: "Type 45 destroyer",
+                kind: "Buque de guerra / Destructor antiaéreo",
+                armor: "Estructura naval militar con compartimentación",
+                crew: "~190 tripulantes",
+                speed: "30+ nudos",
+                armament: "Sistema Sea Viper (misiles Aster), cañón 114 mm y CIWS Phalanx",
+                units: "Royal Navy",
+                notes: "Defensa aérea avanzada de flota."
               }
             ]
           }
@@ -1590,7 +2218,7 @@
       {
         id: "isr",
         name: "Israel",
-        flag: "🇮🇱",
+        code: "IL",
         region: "Oriente Próximo",
         branches: {
           police: {
@@ -1599,6 +2227,7 @@
             weapons: [
               {
                 name: "Glock 17 / Glock 19 / Glock 26",
+                wiki: "Glock",
                 kind: "Pistola reglamentaria",
                 ammo: "9×19 mm Parabellum",
                 mag: "10–17 cartuchos",
@@ -1610,6 +2239,7 @@
               },
               {
                 name: "IWI Tavor X95 / M4",
+                wiki: "IWI Tavor",
                 kind: "Fusil bullpup / Carabina",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1618,11 +2248,24 @@
                 weight: "2,9–3,3 kg",
                 units: "Magav, Yamam",
                 notes: "Diseño compacto ideal para entornos urbanos."
+              },
+              {
+                name: "IWI Galil ACE / Rifles de precisión",
+                wiki: "IWI Galil ACE",
+                kind: "Fusil / Precisión táctica",
+                ammo: "5,56×45 mm / 7,62×51 mm / .338 LM",
+                mag: "20–30 cartuchos",
+                rpm: "Selectivo / Cerrojo",
+                range: "400–1.200 m",
+                weight: "3,4–6,5 kg",
+                units: "Yamam y unidades tácticas",
+                notes: "Versatilidad en operaciones especiales y antiterrorismo."
               }
             ],
             vehicles: [
               {
                 name: "Vehículos de seguridad y respuesta policial",
+                wiki: "Israel Police",
                 kind: "Patrulla y vehículo táctico",
                 armor: "Refuerzo balístico según unidad y zona",
                 crew: "2 a 6 ocupantes",
@@ -1630,15 +2273,27 @@
                 armament: "Dotación policial / táctica",
                 units: "Israel Police, Magav",
                 notes: "Seguridad urbana, fronteras y respuesta rápida."
+              },
+              {
+                name: "MDT David / Blindado táctico ligero",
+                wiki: "MDT David",
+                kind: "Blindado táctico",
+                armor: "Blindaje balístico reforzado",
+                crew: "2 tripulantes + 6–8 operadores",
+                speed: "100+ km/h",
+                armament: "Uso táctico",
+                units: "Magav / unidades especiales",
+                notes: "Intervención en situaciones críticas y patrulla protegida."
               }
             ]
           },
           army: {
             label: "Ejército / Fuerzas Armadas",
-            units: ["Fuerzas de Defensa (IDF)", "Infantería / Blindados / Fuerzas Especiales"],
+            units: ["Fuerzas de Defensa (IDF)", "Infantería / Blindados / Fuerza Aérea (IAF)"],
             weapons: [
               {
                 name: "Glock 17 / Glock 19",
+                wiki: "Glock",
                 kind: "Pistola de servicio",
                 ammo: "9×19 mm Parabellum",
                 mag: "15–17 cartuchos",
@@ -1650,6 +2305,7 @@
               },
               {
                 name: "IWI Tavor X95 / M4A1",
+                wiki: "IWI Tavor",
                 kind: "Fusil de asalto / Carabina",
                 ammo: "5,56×45 mm OTAN",
                 mag: "30 cartuchos",
@@ -1661,6 +2317,7 @@
               },
               {
                 name: "IWI Negev NG7",
+                wiki: "IWI Negev",
                 kind: "Ametralladora ligera / media",
                 ammo: "7,62×51 mm OTAN",
                 mag: "Tambor 150 cartuchos / cinta",
@@ -1669,11 +2326,24 @@
                 weight: "~7,95 kg",
                 units: "Infantería IDF",
                 notes: "Ametralladora de apoyo en calibre 7,62 mm."
+              },
+              {
+                name: "Misil Spike LR2 / Browning M2",
+                wiki: "Spike (missile)",
+                kind: "Misil guiado anticarro y ametralladora pesada",
+                ammo: "Misil guiado electro-óptico / 12,7×99 mm",
+                mag: "Lanzador / cinta",
+                rpm: "Tiro único / ~450–600 dpm",
+                range: "Hasta 5.500 m / 1.500 m",
+                weight: "~12 kg / 38 kg",
+                units: "IDF",
+                notes: "Ataque guiado de precisión contra blindados y apoyo pesado."
               }
             ],
             vehicles: [
               {
                 name: "Namer APC / IFV",
+                wiki: "Namer",
                 kind: "Transporte blindado pesado de infantería",
                 armor: "Blindaje pesado basado en chasis Merkava + sistema Trophy (APS)",
                 crew: "3 tripulantes + hasta 9 soldados",
@@ -1684,6 +2354,7 @@
               },
               {
                 name: "Merkava Mk4 / Barak",
+                wiki: "Merkava",
                 kind: "Carro de combate principal (MBT)",
                 armor: "Blindaje modular inclinado con motor delantero + sistema activo Trophy",
                 crew: "4 tripulantes",
@@ -1691,6 +2362,655 @@
                 armament: "Cañón 120 mm + 12,7 mm + 2× 7,62 mm + mortero interno 60 mm",
                 units: "IDF",
                 notes: "Motor delantero para mayor protección frontal de la tripulación."
+              },
+              {
+                name: "Eitan 8×8 / F-35I Adir",
+                wiki: "Eitan AFV",
+                kind: "Blindado 8×8 y caza de 5.ª generación",
+                armor: "STANAG 4569 / célula furtiva",
+                crew: "3 + 9 (Eitan) / 1 piloto (F-35I)",
+                speed: "90 km/h / Mach 1,6",
+                armament: "30 mm + 12,7 mm (Eitan) / Munición guiada y misiles (F-35I)",
+                units: "IDF, IAF",
+                notes: "Movilidad blindada sobre ruedas y combate aéreo avanzado."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "ita",
+        name: "Italia",
+        code: "IT",
+        region: "Europa",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Polizia di Stato", "Arma dei Carabinieri", "Guardia di Finanza", "NOCS / GIS"],
+            weapons: [
+              {
+                name: "Beretta Px4 Storm / Beretta 92FS",
+                wiki: "Beretta Px4 Storm",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,78–0,95 kg",
+                units: "Polizia di Stato, Carabinieri, Guardia di Finanza",
+                notes: "Pistolas de servicio estándar de las fuerzas italianas."
+              },
+              {
+                name: "Beretta PMX / Beretta M12",
+                wiki: "Beretta PMX",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "30 cartuchos",
+                rpm: "~550–900 dpm",
+                range: "100–200 m",
+                weight: "2,4–3,0 kg",
+                units: "Carabinieri, Polizia di Stato, unidades móviles",
+                notes: "Relevo moderno PMX sobre el clásico M12."
+              },
+              {
+                name: "Beretta ARX 160 / HK416",
+                wiki: "Beretta ARX160",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~700–850 dpm",
+                range: "400–500 m",
+                weight: "3,1–3,6 kg",
+                units: "GIS, NOCS, unidades tácticas",
+                notes: "Intervención especial y antiterrorismo."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Alfa Romeo Giulia / Tonale Polizia y Carabinieri",
+                wiki: "Alfa Romeo Giulia (952)",
+                kind: "Patrulla / Gazzella y Volante",
+                armor: "Patrulla estándar / versiones con protección reforzada",
+                crew: "2 a 5 ocupantes",
+                speed: "220–250+ km/h",
+                armament: "Dotación policial de servicio",
+                units: "Polizia di Stato, Carabinieri",
+                notes: "Vehículo emblemático de respuesta rápida en Italia."
+              },
+              {
+                name: "Iveco VM 90P / Lince policial",
+                wiki: "Iveco LMV",
+                kind: "Vehículo táctico blindado",
+                armor: "Protección balística y antiminas",
+                crew: "2 tripulantes + 4–6 agentes",
+                speed: "110–130 km/h",
+                armament: "Uso táctico / orden público",
+                units: "Carabinieri, GIS, unidades móviles",
+                notes: "Empleo en misiones de alta complejidad."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Esercito Italiano", "Marina Militare", "Aeronautica Militare"],
+            weapons: [
+              {
+                name: "Beretta 92FS / Beretta APX",
+                wiki: "Beretta APX",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 / 17 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,80–0,95 kg",
+                units: "Fuerzas Armadas italianas",
+                notes: "Pistola de dotación reglamentaria."
+              },
+              {
+                name: "Beretta ARX 160 / ARX 200",
+                wiki: "Beretta ARX160",
+                kind: "Fusil de asalto / Combate",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "30 / 20 cartuchos",
+                rpm: "~700 dpm",
+                range: "400–600 m",
+                weight: "3,1–4,5 kg",
+                units: "Esercito Italiano, Marina, Aeronautica",
+                notes: "Fusil modular ambidiestro estándar italiano."
+              },
+              {
+                name: "FN Minimi / MG 42/59",
+                wiki: "FN Minimi",
+                kind: "Ametralladora ligera y media",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 cartuchos",
+                rpm: "~700–1.000 dpm",
+                range: "600–1.100 m",
+                weight: "6,8–11,5 kg",
+                units: "Esercito Italiano",
+                notes: "Fuego de apoyo de infantería y vehículos."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Iveco VTLM Lince (LMV)",
+                wiki: "Iveco LMV",
+                kind: "Vehículo táctico ligero 4×4",
+                armor: "STANAG 4569 balístico y antiminas",
+                crew: "2 tripulantes + 3–4 soldados",
+                speed: "130 km/h",
+                armament: "Estación remota 12,7 mm, 7,62 mm o 40 mm",
+                units: "Esercito Italiano",
+                notes: "Vehículo táctico 4×4 de gran éxito internacional."
+              },
+              {
+                name: "VBM Freccia / Centauro II",
+                wiki: "Centauro II",
+                kind: "Blindado 8×8 de infantería y cazacarros",
+                armor: "Blindaje modular balístico y antiminas",
+                crew: "3–4 tripulantes + hasta 8 soldados (Freccia)",
+                speed: "105–110 km/h",
+                armament: "Cañón 25/30 mm (Freccia) / Cañón 120 mm (Centauro II)",
+                units: "Esercito Italiano",
+                notes: "Alta potencia de fuego sobre ruedas."
+              },
+              {
+                name: "C1 Ariete",
+                wiki: "Ariete",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto de acero y materiales compuestos",
+                crew: "4 tripulantes",
+                speed: "65 km/h",
+                armament: "Cañón 120 mm OTO Melara + 2× 7,62 mm",
+                units: "Esercito Italiano",
+                notes: "Carro de combate principal del Ejército italiano."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "rus",
+        name: "Rusia",
+        code: "RU",
+        region: "Eurasia",
+        branches: {
+          police: {
+            label: "Policía / Fuerzas de Seguridad",
+            units: ["Politsiya (MVD)", "Rosgvardiya (OMON / SOBR)", "FSB Alpha / Vympel"],
+            weapons: [
+              {
+                name: "Makarov PM / MP-443 Grach (Yarygin)",
+                wiki: "MP-443 Grach",
+                kind: "Pistola reglamentaria",
+                ammo: "9×18 mm Makarov / 9×19 mm Parabellum",
+                mag: "8 / 18 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,73–0,95 kg",
+                units: "MVD, Rosgvardiya",
+                notes: "Transición progresiva al calibre 9×19 mm."
+              },
+              {
+                name: "PP-19-01 Vityaz / SR-2 Veresk",
+                wiki: "PP-19 Vityaz",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum / 9×21 mm",
+                mag: "30 cartuchos",
+                rpm: "~750–900 dpm",
+                range: "100–200 m",
+                weight: "2,9 kg",
+                units: "OMON, SOBR, unidades tácticas",
+                notes: "Subfusil derivado de la plataforma AK."
+              },
+              {
+                name: "AK-74M / AK-105 / AS Val",
+                wiki: "AK-105",
+                kind: "Fusil / Carabina táctica",
+                ammo: "5,45×39 mm / 9×39 mm subsónico",
+                mag: "20 / 30 cartuchos",
+                rpm: "~600–900 dpm",
+                range: "300–500 m",
+                weight: "2,5–3,6 kg",
+                units: "SOBR, OMON, FSB",
+                notes: "Carabinas compactas y armas silenciadas integradas."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Patrullas MVD (Lada Vesta / Skoda Octavia / UAZ Patriot)",
+                wiki: "UAZ Patriot",
+                kind: "Patrulla urbana y todoterreno",
+                armor: "Patrulla estándar / versiones reforzadas",
+                crew: "2 a 5 ocupantes",
+                speed: "150–210 km/h",
+                armament: "Dotación policial",
+                units: "MVD, Rosgvardiya",
+                notes: "Patrulla de ciudad, carretera y zonas rurales."
+              },
+              {
+                name: "GAZ Tigr / Kamaz Patrol (Rosgvardiya)",
+                wiki: "GAZ Tigr",
+                kind: "Vehículo blindado táctico 4×4",
+                armor: "Protección balística y antiminas",
+                crew: "2 tripulantes + 6–8 efectivos",
+                speed: "120–140 km/h",
+                armament: "Soporte táctico / ametralladora según misión",
+                units: "Rosgvardiya, SOBR, OMON",
+                notes: "Intervención especial y transporte protegido."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército / Fuerzas Armadas",
+            units: ["Fuerzas Terrestres", "Armada", "Fuerzas Aeroespaciales (VKS)", "VDV / Spetsnaz"],
+            weapons: [
+              {
+                name: "MP-443 Grach / Lebedev PLK",
+                wiki: "MP-443 Grach",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "14–18 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,80–0,95 kg",
+                units: "Fuerzas Armadas rusas",
+                notes: "Pistola reglamentaria moderna de 9×19 mm."
+              },
+              {
+                name: "AK-74M / AK-12",
+                wiki: "AK-12",
+                kind: "Fusil de asalto estándar",
+                ammo: "5,45×39 mm",
+                mag: "30 cartuchos",
+                rpm: "~650–700 dpm",
+                range: "500 m",
+                weight: "3,4–3,6 kg",
+                units: "Infantería, VDV, Infantería Naval",
+                notes: "Fusiles principales de dotación de las tropas rusas."
+              },
+              {
+                name: "PKM / PKP Pecheneg",
+                wiki: "PK machine gun",
+                kind: "Ametralladora de propósito general",
+                ammo: "7,62×54 mm R",
+                mag: "Cinta 100–250 cartuchos",
+                rpm: "~650–800 dpm",
+                range: "1.000–1.500 m",
+                weight: "7,5–8,7 kg",
+                units: "Fuerzas Terrestres, VDV",
+                notes: "Ametralladora de apoyo principal de pelotón/compañía."
+              },
+              {
+                name: "Kord 12,7 mm / SVD Dragunov / Kornet",
+                wiki: "Kord machine gun",
+                kind: "Ametralladora pesada, precisión y anticarro",
+                ammo: "12,7×108 mm / 7,62×54 mm R / Misil 9M133",
+                mag: "Cinta / 10 cartuchos / tubo",
+                rpm: "~650 dpm / semiauto / tiro único",
+                range: "800–5.500 m",
+                weight: "4,3–25,5 kg",
+                units: "Fuerzas Terrestres y unidades anticarro",
+                notes: "Fuego pesado, tirador designado y misil guiado anticarro."
+              }
+            ],
+            vehicles: [
+              {
+                name: "BTR-82A / Kamaz Typhoon-K",
+                wiki: "BTR-82A",
+                kind: "Transporte blindado 8×8 / MRAP",
+                armor: "Acero balístico y blindaje cerámico/antiminas",
+                crew: "3 tripulantes + 7–10 soldados",
+                speed: "80–105 km/h",
+                armament: "Cañón automático 30 mm 2A72 + 7,62 mm PKTM",
+                units: "Fuerzas Terrestres, Infantería Naval",
+                notes: "Transporte motorizado y protección contra minas."
+              },
+              {
+                name: "BMP-2M / BMP-3",
+                wiki: "BMP-3",
+                kind: "Vehículo de Combate de Infantería",
+                armor: "Aleación blindada + kits de blindaje adicional/reactivo",
+                crew: "3 tripulantes + 7 soldados",
+                speed: "65–70 km/h",
+                armament: "Cañón 100 mm + cañón 30 mm + ametralladoras 7,62 mm (BMP-3)",
+                units: "Fuerzas Terrestres",
+                notes: "Gran potencia de fuego integrada en un VCI anfibio."
+              },
+              {
+                name: "T-72B3 / T-90M Proryv",
+                wiki: "T-90",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto multicapa + blindaje reactivo Relikt",
+                crew: "3 tripulantes (con cargador automático)",
+                speed: "60–65 km/h",
+                armament: "Cañón 125 mm ánima lisa + misiles lanzados por cañón + 12,7 mm",
+                units: "Fuerzas Terrestres",
+                notes: "Carro de combate principal moderno ruso."
+              },
+              {
+                name: "Su-35S / Ka-52 Alligator",
+                wiki: "Sukhoi Su-35",
+                kind: "Caza de superioridad aérea y helicóptero de ataque",
+                armor: "Célula aeronáutica / cabina blindada (Ka-52)",
+                crew: "1 piloto (Su-35) / 2 pilotos (Ka-52)",
+                speed: "Mach 2,25 / 300 km/h",
+                armament: "Cañón 30 mm + misiles aire-aire / anticarro Vikhr",
+                units: "Fuerzas Aeroespaciales (VKS)",
+                notes: "Dominio aéreo y apoyo de ataque pesado."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "chn",
+        name: "China",
+        code: "CN",
+        region: "Asia",
+        branches: {
+          police: {
+            label: "Policía / Seguridad Pública",
+            units: ["Policía Popular (MPS)", "SWAT Policial (Tejing)", "Policía Armada Popular (PAP)"],
+            weapons: [
+              {
+                name: "QSZ-92 (CF98)",
+                wiki: "QSZ-92",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum / 5,8×21 mm",
+                mag: "15 / 20 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,76 kg",
+                units: "Policía Popular, PAP",
+                notes: "Pistola estándar de servicio en China."
+              },
+              {
+                name: "QCQ-05 / CS/LS7",
+                wiki: "QCW-05",
+                kind: "Subfusil",
+                ammo: "5,8×21 mm / 9×19 mm",
+                mag: "30 / 50 cartuchos",
+                rpm: "~800–900 dpm",
+                range: "150–200 m",
+                weight: "2,2–2,7 kg",
+                units: "SWAT policial y PAP",
+                notes: "Subfusiles compactos para seguridad e intervención."
+              },
+              {
+                name: "QBZ-95 / QBZ-191",
+                wiki: "QBZ-191",
+                kind: "Fusil de asalto",
+                ammo: "5,8×42 mm",
+                mag: "30 cartuchos",
+                rpm: "~650–750 dpm",
+                range: "400–500 m",
+                weight: "3,0–3,3 kg",
+                units: "PAP, unidades especiales policiales",
+                notes: "Fusiles estándar en calibre 5,8 mm."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Vehículos patrulla (VW / Geely / BYD policiales)",
+                wiki: "Ministry of Public Security (China)",
+                kind: "Patrulla urbana y carretera",
+                armor: "Patrulla estándar",
+                crew: "2 a 5 ocupantes",
+                speed: "180–220 km/h",
+                armament: "Dotación policial",
+                units: "Policía Popular",
+                notes: "Patrulla de seguridad ciudadana y tráfico."
+              },
+              {
+                name: "Blindado táctico SWAT / PAP (Dongfeng Mengshi / Sabertooth)",
+                wiki: "Dongfeng Mengshi",
+                kind: "Blindado de intervención",
+                armor: "Blindaje balístico y antiminas",
+                crew: "2 tripulantes + 6–8 efectivos",
+                speed: "110–130 km/h",
+                armament: "Uso táctico / control de disturbios",
+                units: "SWAT policial, PAP",
+                notes: "Despliegue táctico y seguridad interior."
+              }
+            ]
+          },
+          army: {
+            label: "Ejército Popular de Liberación (PLA)",
+            units: ["Fuerzas Terrestres (PLAGF)", "Armada (PLAN)", "Fuerza Aérea (PLAAF)"],
+            weapons: [
+              {
+                name: "QSZ-92 / QSZ-193",
+                wiki: "QSZ-92",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm / 5,8×21 mm",
+                mag: "15 / 20 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,76 kg",
+                units: "PLA",
+                notes: "Arma corta estándar de oficiales y tripulaciones."
+              },
+              {
+                name: "QBZ-191 / QBZ-95-1",
+                wiki: "QBZ-191",
+                kind: "Fusil de asalto estándar",
+                ammo: "5,8×42 mm",
+                mag: "30 cartuchos",
+                rpm: "~750 dpm",
+                range: "400–600 m",
+                weight: "~3,0 kg",
+                units: "PLAGF, PLAN Marines, PLAAF",
+                notes: "El QBZ-191 es el fusil modular moderno del PLA."
+              },
+              {
+                name: "QJY-201 / QJB-95",
+                wiki: "QBB-95",
+                kind: "Ametralladora ligera y media",
+                ammo: "5,8×42 mm / 7,62×51 mm",
+                mag: "Cinta / tambor",
+                rpm: "~650–800 dpm",
+                range: "600–1.000 m",
+                weight: "3,9–8,0 kg",
+                units: "PLAGF",
+                notes: "Apoyo de fuego de escuadra y sección."
+              }
+            ],
+            vehicles: [
+              {
+                name: "ZBL-08 (Type 08)",
+                wiki: "Type 08",
+                kind: "Vehículo blindado de ruedas 8×8",
+                armor: "Blindaje de acero y cerámica compuesto",
+                crew: "3 tripulantes + 7–8 soldados",
+                speed: "100 km/h",
+                armament: "Cañón automático 30 mm + misiles anticarro HJ-73C",
+                units: "PLAGF",
+                notes: "Familia modular 8×8 de combate e infantería mecanizada."
+              },
+              {
+                name: "ZBD-04A",
+                wiki: "ZBD-04",
+                kind: "Vehículo de Combate de Infantería",
+                armor: "Blindaje compuesto modular",
+                crew: "3 tripulantes + 7 soldados",
+                speed: "65 km/h",
+                armament: "Cañón 100 mm + cañón 30 mm + 7,62 mm",
+                units: "PLAGF",
+                notes: "VCI pesado de acompañamiento de carros de combate."
+              },
+              {
+                name: "Type 99A (ZTZ-99A)",
+                wiki: "Type 99 tank",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto multicapa + blindaje reactivo explosivo (ERA)",
+                crew: "3 tripulantes (cargador automático)",
+                speed: "75–80 km/h",
+                armament: "Cañón 125 mm ánima lisa + misiles anticarro + 12,7 mm",
+                units: "PLAGF",
+                notes: "Principal carro de combate pesado de vanguardia en China."
+              },
+              {
+                name: "Chengdu J-20 / Destructor Type 055",
+                wiki: "Chengdu J-20",
+                kind: "Caza furtivo 5.ª gen. y destructor pesado",
+                armor: "Célula furtiva / estructura naval militar",
+                crew: "1 piloto (J-20) / ~300 tripulantes (Type 055)",
+                speed: "Mach 2 / 30+ nudos",
+                armament: "Misiles aire-aire PL-15 (J-20) / 112 celdas VLS y cañón 130 mm (Type 055)",
+                units: "PLAAF, PLAN",
+                notes: "Plataformas aéreas y navales de última generación."
+              }
+            ]
+          }
+        }
+      },
+      {
+        id: "jpn",
+        name: "Japón",
+        code: "JP",
+        region: "Asia",
+        branches: {
+          police: {
+            label: "Policía / Seguridad Pública",
+            units: ["Policía Prefectural", "SAT (Special Assault Team)", "SIT"],
+            weapons: [
+              {
+                name: "New Nambu M60 / Sig Sauer P230JP / HK SFP9",
+                wiki: "New Nambu M60",
+                kind: "Revólver / Pistola reglamentaria",
+                ammo: ".38 Special / .32 ACP / 9×19 mm",
+                mag: "5 / 8 / 15 cartuchos",
+                rpm: "Manual / Semiautomática",
+                range: "25–50 m",
+                weight: "0,50–0,71 kg",
+                units: "Policía Prefectural, SAT",
+                notes: "Revólver clásico en patrulla y pistolas modernas en unidades especiales."
+              },
+              {
+                name: "Heckler & Koch MP5A5 / MP5SD6",
+                wiki: "Heckler & Koch MP5",
+                kind: "Subfusil",
+                ammo: "9×19 mm Parabellum",
+                mag: "30 cartuchos",
+                rpm: "~800 dpm",
+                range: "100–200 m",
+                weight: "2,5–2,9 kg",
+                units: "SAT (Special Assault Team)",
+                notes: "Intervención antiterrorista y rescate de rehenes."
+              },
+              {
+                name: "Howa Type 89 / HK416",
+                wiki: "Howa Type 89",
+                kind: "Fusil de asalto",
+                ammo: "5,56×45 mm OTAN",
+                mag: "20 / 30 cartuchos",
+                rpm: "~650–850 dpm",
+                range: "400–500 m",
+                weight: "3,5 kg",
+                units: "SAT y unidades de seguridad especial",
+                notes: "Apoyo táctico de largo alcance en incidentes graves."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Toyota Crown Patrol Car",
+                wiki: "Toyota Crown",
+                kind: "Patrulla policial",
+                armor: "Patrulla estándar",
+                crew: "2 a 5 ocupantes",
+                speed: "200+ km/h",
+                armament: "Dotación policial",
+                units: "Policía Prefectural de Japón",
+                notes: "El coche patrulla clásico blanco y negro de Japón."
+              },
+              {
+                name: "Blindado táctico SAT / Vehículo de rescate armado",
+                wiki: "Special Assault Team",
+                kind: "Vehículo blindado táctico",
+                armor: "Blindaje balístico reforzado",
+                crew: "2 tripulantes + 6–8 operadores",
+                speed: "100+ km/h",
+                armament: "Uso táctico policial",
+                units: "SAT",
+                notes: "Transporte protegido para equipos de asalto policial."
+              }
+            ]
+          },
+          army: {
+            label: "Fuerzas de Autodefensa (JSDF)",
+            units: ["JGSDF (Tierra)", "JMSDF (Marítima)", "JASDF (Aérea)"],
+            weapons: [
+              {
+                name: "HK SFP9 (Minebea P9 relevo)",
+                wiki: "Heckler & Koch VP9",
+                kind: "Pistola reglamentaria",
+                ammo: "9×19 mm Parabellum",
+                mag: "15 cartuchos",
+                rpm: "Semiautomática",
+                range: "50 m",
+                weight: "0,71 kg",
+                units: "JSDF",
+                notes: "Pistola estándar moderna de las Fuerzas de Autodefensa."
+              },
+              {
+                name: "Howa Type 20 / Howa Type 89",
+                wiki: "Howa Type 20",
+                kind: "Fusil de asalto estándar",
+                ammo: "5,56×45 mm OTAN",
+                mag: "30 cartuchos",
+                rpm: "~650–850 dpm",
+                range: "400–500 m",
+                weight: "3,5 kg",
+                units: "JGSDF, JMSDF, JASDF",
+                notes: "El Type 20 es el nuevo fusil modular de infantería japonesa."
+              },
+              {
+                name: "Sumitomo MINIMI / M24 Sniper",
+                wiki: "FN Minimi",
+                kind: "Ametralladora ligera y rifle de precisión",
+                ammo: "5,56×45 mm OTAN / 7,62×51 mm OTAN",
+                mag: "Cinta 100–200 / 5 cartuchos",
+                rpm: "~750 dpm / cerrojo",
+                range: "600–800 m",
+                weight: "5,4–7,0 kg",
+                units: "JGSDF",
+                notes: "Fuego de apoyo y precisión de pelotón."
+              }
+            ],
+            vehicles: [
+              {
+                name: "Type 16 MCV",
+                wiki: "Type 16 maneuver combat vehicle",
+                kind: "Vehículo de combate sobre ruedas 8×8",
+                armor: "Blindaje modular espaciado",
+                crew: "4 tripulantes",
+                speed: "100+ km/h",
+                armament: "Cañón estriado 105 mm + 12,7 mm + 7,62 mm",
+                units: "JGSDF",
+                notes: "Despliegue rápido con potencia de fuego antiblindaje."
+              },
+              {
+                name: "Type 10",
+                wiki: "Type 10",
+                kind: "Carro de combate principal (MBT)",
+                armor: "Blindaje compuesto nanocristalino modular",
+                crew: "3 tripulantes (cargador automático)",
+                speed: "70 km/h (adelante y atrás)",
+                armament: "Cañón 120 mm ánima lisa + 12,7 mm + 7,62 mm",
+                units: "JGSDF",
+                notes: "Carro de combate ligero y de alta movilidad adaptado a Japón."
+              },
+              {
+                name: "Destructor Clase Maya / F-35A JASDF",
+                wiki: "Maya-class destroyer",
+                kind: "Destructor AEGIS y caza de 5.ª generación",
+                armor: "Estructura naval militar / célula furtiva",
+                crew: "~300 tripulantes (Maya) / 1 piloto (F-35A)",
+                speed: "30+ nudos / Mach 1,6",
+                armament: "VLS 96 celdas (SM-3/SM-6) / Misiles aire-aire y aire-superficie",
+                units: "JMSDF, JASDF",
+                notes: "Defensa antimisil balístico y defensa aérea avanzada."
               }
             ]
           }
@@ -1714,12 +3034,12 @@
     let customItems = loadCustomItems();
 
     let state = {
-      countryId: null, // null = selector de país
-      branch: null,    // "police" | "army" | null
-      category: null,  // "weapons" | "vehicles" | null
+      countryId: null,
+      branch: null,
+      category: null,
       subFilter: "ALL",
       search: "",
-      compareIds: []   // máximo 2 ids del mismo tipo (weapon o vehicle)
+      compareIds: []
     };
 
     function getAllCountryEntries(countryId, branch, category) {
@@ -1730,7 +3050,7 @@
         _id: `${countryId}_${branch}_${category}_${idx}`,
         _countryId: countryId,
         _countryName: country.name,
-        _flag: country.flag,
+        _code: country.code,
         _branch: branch,
         _category: category,
         _isCustom: false
@@ -1743,7 +3063,7 @@
           _id: it.id,
           _countryId: country.id,
           _countryName: country.name,
-          _flag: country.flag,
+          _code: country.code,
           _branch: branch,
           _category: category,
           _isCustom: true
@@ -1788,7 +3108,7 @@
         el.appendChild(s);
       };
 
-      addBtn("🌍 Países", () => {
+      addBtn(`🌍 Países (${CATALOG_DATA.length})`, () => {
         state.countryId = null;
         state.branch = null;
         state.category = null;
@@ -1800,7 +3120,7 @@
         const c = CATALOG_DATA.find((x) => x.id === state.countryId);
         if (c) {
           addSep();
-          addBtn(`${c.flag} ${c.name}`, () => {
+          addBtn(`${c.code} · ${c.name}`, () => {
             state.branch = null;
             state.category = null;
             state.subFilter = "ALL";
@@ -1836,12 +3156,52 @@
       const branchLabel = item._branch === "police" ? "Policía" : "Ejército";
       const branchClass = item._branch === "police" ? "police" : "army";
 
+      // Contenedor de foto real
+      const media = document.createElement("div");
+      media.className = "item-media";
+
+      const setPlaceholder = () => {
+        media.innerHTML = `
+          <div class="media-placeholder">
+            <span>${item._category === "weapons" ? "🔫" : "🛡️"}</span>
+            <div>${item.name}</div>
+          </div>
+        `;
+      };
+
+      const attachImg = (src) => {
+        if (!src) {
+          setPlaceholder();
+          return;
+        }
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = item.name;
+        img.loading = "lazy";
+        img.onerror = setPlaceholder;
+        media.innerHTML = "";
+        media.appendChild(img);
+      };
+
+      if (item.imageUrl) {
+        attachImg(item.imageUrl);
+      } else if (item.wiki) {
+        setPlaceholder();
+        resolveWikiPhoto(item.wiki).then((url) => {
+          if (url && media.isConnected) {
+            attachImg(url);
+          }
+        });
+      } else {
+        setPlaceholder();
+      }
+
       const header = document.createElement("div");
       header.className = "item-header";
       header.innerHTML = `
         <div>
           <h3 class="item-name">${item.name}</h3>
-          <p class="item-origin">${item._flag} ${item._countryName} · <span class="badge ${branchClass}">${branchLabel}</span> <span class="badge">${item.kind || ""}</span></p>
+          <p class="item-origin">${item._code} · ${item._countryName} · <span class="badge ${branchClass}">${branchLabel}</span> <span class="badge">${item.kind || ""}</span></p>
         </div>
       `;
 
@@ -1928,6 +3288,7 @@
         footer.appendChild(delBtn);
       }
 
+      card.appendChild(media);
       card.appendChild(header);
       card.appendChild(specs);
       if (item.notes) card.appendChild(notes);
@@ -1983,7 +3344,7 @@
 
       const rows = isWeapon
         ? [
-            ["País / Cuerpo", `${a._flag} ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._flag} ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
+            ["País / Cuerpo", `${a._code} · ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._code} · ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
             ["Tipo", a.kind || "—", b.kind || "—"],
             ["Munición / Calibre", a.ammo || "—", b.ammo || "—"],
             ["Cargador", a.mag || "—", b.mag || "—"],
@@ -1993,7 +3354,7 @@
             ["Unidades", a.units || "—", b.units || "—"]
           ]
         : [
-            ["País / Cuerpo", `${a._flag} ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._flag} ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
+            ["País / Cuerpo", `${a._code} · ${a._countryName} (${a._branch === "police" ? "Policía" : "Ejército"})`, `${b._code} · ${b._countryName} (${b._branch === "police" ? "Policía" : "Ejército"})`],
             ["Tipo", a.kind || "—", b.kind || "—"],
             ["Blindaje", a.armor || "—", b.armor || "—"],
             ["Ocupantes máx.", a.crew || "—", b.crew || "—"],
@@ -2027,12 +3388,12 @@
 
       const q = state.search.trim().toLowerCase();
 
-      // Búsqueda global en todo el catálogo
       if (q) {
         const matches = getAllItemsAcrossCatalog().filter((it) => {
           const hay = [
             it.name,
             it._countryName,
+            it._code,
             it.kind,
             it.ammo,
             it.armor,
@@ -2064,7 +3425,6 @@
         return;
       }
 
-      // Nivel 1: Elegir País
       if (!state.countryId) {
         const grid = document.createElement("div");
         grid.className = "grid-cards";
@@ -2081,7 +3441,7 @@
           card.className = "select-card";
           card.innerHTML = `
             <div class="card-top">
-              <span class="card-flag">${country.flag}</span>
+              <span class="card-code">${country.code}</span>
               <span class="badge">${country.region}</span>
             </div>
             <div>
@@ -2106,7 +3466,6 @@
       const country = CATALOG_DATA.find((c) => c.id === state.countryId);
       if (!country) return;
 
-      // Nivel 2: Elegir Policía o Ejército
       if (!state.branch) {
         const grid = document.createElement("div");
         grid.className = "grid-cards";
@@ -2117,7 +3476,7 @@
         policeCard.className = "select-card branch-police";
         policeCard.innerHTML = `
           <div class="card-top">
-            <span class="card-flag">🚓</span>
+            <span class="card-code">POL</span>
             <span class="badge police">Policía</span>
           </div>
           <div>
@@ -2139,7 +3498,7 @@
         armyCard.className = "select-card branch-army";
         armyCard.innerHTML = `
           <div class="card-top">
-            <span class="card-flag">🪖</span>
+            <span class="card-code">EJÉ</span>
             <span class="badge army">Ejército</span>
           </div>
           <div>
@@ -2161,7 +3520,6 @@
         return;
       }
 
-      // Nivel 3: Elegir Armamento o Vehículos
       if (!state.category) {
         const grid = document.createElement("div");
         grid.className = "grid-cards";
@@ -2173,12 +3531,12 @@
         wCard.className = "select-card";
         wCard.innerHTML = `
           <div class="card-top">
-            <span class="card-flag">🔫</span>
+            <span class="card-code">ARM</span>
             <span class="badge ammo">${wList.length} modelos</span>
           </div>
           <div>
             <h2 class="card-title">Armamento</h2>
-            <p class="card-sub">Pistolas, subfusiles, fusiles, escopetas, precisión, ametralladoras y munición.</p>
+            <p class="card-sub">Pistolas, subfusiles, fusiles, escopetas, precisión, ametralladoras y munición con foto.</p>
           </div>
         `;
         wCard.addEventListener("click", () => {
@@ -2191,12 +3549,12 @@
         vCard.className = "select-card";
         vCard.innerHTML = `
           <div class="card-top">
-            <span class="card-flag">🚙</span>
+            <span class="card-code">VEH</span>
             <span class="badge">${vList.length} modelos</span>
           </div>
           <div>
             <h2 class="card-title">Vehículos</h2>
-            <p class="card-sub">Patrullas, furgones, blindados, carros de combate, aeronaves y buques con blindaje y ocupantes.</p>
+            <p class="card-sub">Patrullas, furgones, blindados, carros de combate, aeronaves y buques con foto, blindaje y ocupantes.</p>
           </div>
         `;
         vCard.addEventListener("click", () => {
@@ -2211,7 +3569,6 @@
         return;
       }
 
-      // Nivel 4: Listado de Armamento o Vehículos
       const items = getAllCountryEntries(country.id, state.branch, state.category);
       const kinds = ["ALL", ...Array.from(new Set(items.map((x) => x.kind).filter(Boolean)))];
 
@@ -2235,7 +3592,7 @@
       const infoSpan = document.createElement("span");
       infoSpan.style.color = "var(--muted)";
       infoSpan.style.fontSize = "0.84rem";
-      infoSpan.textContent = `${country.flag} ${country.name} · ${state.branch === "police" ? "Policía" : "Ejército"}`;
+      infoSpan.textContent = `${country.code} · ${country.name} · ${state.branch === "police" ? "Policía" : "Ejército"}`;
 
       toolbar.appendChild(pillsWrap);
       toolbar.appendChild(infoSpan);
@@ -2251,7 +3608,6 @@
       container.appendChild(grid);
     }
 
-    // Eventos globales
     const searchInput = document.getElementById("globalSearchInput");
     const clearSearchBtn = document.getElementById("clearSearchBtn");
 
@@ -2282,21 +3638,19 @@
       if (e.target.id === "compareModal") e.target.classList.remove("open");
     });
 
-    // Tema claro / oscuro
     const toggleThemeBtn = document.getElementById("toggleThemeBtn");
     toggleThemeBtn.addEventListener("click", () => {
       const isLight = document.body.classList.toggle("theme-light");
       toggleThemeBtn.textContent = isLight ? "🌙 Tema oscuro" : "☀️ Tema claro";
     });
 
-    // Modal añadir equipo
     const addModal = document.getElementById("addModal");
     const addCountrySel = document.getElementById("addCountry");
     const addCategorySel = document.getElementById("addCategory");
     const weaponFields = document.getElementById("weaponFields");
     const vehicleFields = document.getElementById("vehicleFields");
 
-    addCountrySel.innerHTML = CATALOG_DATA.map((c) => `<option value="${c.id}">${c.flag} ${c.name}</option>`).join("");
+    addCountrySel.innerHTML = CATALOG_DATA.map((c) => `<option value="${c.id}">${c.code} · ${c.name}</option>`).join("");
 
     addCategorySel.addEventListener("change", () => {
       const isW = addCategorySel.value === "weapons";
@@ -2331,6 +3685,7 @@
         category: cat,
         kind: document.getElementById("addKind").value.trim(),
         name: document.getElementById("addName").value.trim(),
+        imageUrl: document.getElementById("addImageUrl").value.trim(),
         units: document.getElementById("addUnits").value.trim(),
         ammo: document.getElementById("addAmmo").value.trim(),
         mag: document.getElementById("addMag").value.trim(),
@@ -2351,14 +3706,15 @@
       render();
     });
 
-    render();
- if ("serviceWorker" in navigator) {
+    if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch((err) => {
           console.warn("Service Worker no registrado:", err);
         });
       });
     }
-     </script>
+
+    render();
+  </script>
 </body>
 </html>
